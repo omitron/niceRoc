@@ -616,5 +616,12 @@
   "branchNeighbor": "Neighbor",
   "branchNeighborAlt": "Neighbor 2",
   "turnoutProtected": "Adjacent track is occupied, linked or has custom settings.",
-  "turnoutUnavailable": "No suitable neighboring curve or the branch is already connected."
+  "turnoutUnavailable": "No suitable neighboring curve or the branch is already connected.",
+  "privacy": "Privacy",
+  "statisticsNotice": "The online editor uses GoatCounter to count page views without cookies. On load, the service receives a fixed page name and, when available, the referring hostname. It processes IP addresses and browser information to estimate visits and report region, browser and operating system. Plans, filenames and settings are never sent to GoatCounter.",
+  "statisticsChoice": "Your choice applies from the next page load in this browser. Only the opt-out is stored locally. Counting stays off when Do Not Track or Global Privacy Control is enabled and in the offline edition.",
+  "statisticsDetails": "How GoatCounter handles data",
+  "statisticsDisable": "Stop counting future visits",
+  "statisticsEnable": "Count future visits",
+  "statisticsBlocked": "Statistics disabled by browser settings"
 }

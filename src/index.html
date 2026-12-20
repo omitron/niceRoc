@@ -99,7 +99,16 @@
 <div class="row"><button id="paste" data-i18n="ui.paste"></button><button id="turn">↻ 90°</button><button id="inspect" data-i18n="ui.check.plan"></button><button id="followTracks" aria-pressed="false" data-msg-title="ui.adjust.tracks.when.moving.no.replacement" data-i18n="ui.preserve.connections"></button><button id="railCheck" aria-pressed="false" data-i18n="action.connections"></button><span id="railCount" hidden></span><span id="info"></span>
 <button class="push" id="minus" data-msg-aria-label="ui.zoom.out">−</button><span id="zoom"></span><button id="plus" data-msg-aria-label="ui.zoom.in">+</button><button id="fit" data-i18n="ui.fit"></button></div>
 <footer><span id="hint"></span><span class="push" id="storage" role="status"></span><span id="connectionState">Offline</span>
+<button id="privacy" data-i18n="privacy" aria-haspopup="dialog" hidden></button>
 <button id="about" data-msg-title="betaHelp" aria-haspopup="dialog"><span id="releaseVersion"><!-- VERSION --></span> ⓘ</button></footer>
+<dialog id="privacyDialog" aria-labelledby="privacyTitle">
+<form method="dialog"><button class="dismiss" data-msg-aria-label="ui.close" autofocus>×</button></form>
+<h2 id="privacyTitle" data-i18n="privacy"></h2>
+<p data-i18n="statisticsNotice"></p>
+<p data-i18n="statisticsChoice"></p>
+<p><a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" data-i18n="statisticsDetails"></a></p>
+<button id="statisticsToggle" type="button"></button>
+</dialog>
 <dialog id="aboutDialog" aria-labelledby="aboutTitle">
 <form method="dialog"><button class="dismiss" data-msg-aria-label="ui.close" autofocus>×</button></form>
 <h2 id="aboutTitle">niceRoc <span id="aboutVersion"></span></h2>

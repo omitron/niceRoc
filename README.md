@@ -1,4 +1,4 @@
-# niceRoc 0.32.0-beta.4
+# niceRoc 0.32.0-beta.5
 
 **[Try niceRoc online →](https://omitron.github.io/niceRoc/)**
 
@@ -7,6 +7,12 @@ Open the six-track demo in your browser. No installation or sign-in required. Ch
 niceRoc is an independent, offline-capable editor for Rocrail track plans. Draw tracks, move groups, inspect connections and edit individual elements with a mouse or touch. Keep working across reloads, undo a sequence of changes and export all levels or selected levels for testing in RocView.
 
 **[German user guide](docs/guide.de.md)** · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+## Privacy
+
+The editor at `https://omitron.github.io/niceRoc/` counts page loads through [GoatCounter](https://www.goatcounter.com/help/privacy). It sends a fixed page name and, when available, the referring hostname. GoatCounter processes IP and browser information to estimate unique visits and provide aggregate browser, operating system and location statistics. The counter uses no cookies and receives no layout data, filenames, settings or URL parameters.
+
+Choose **Privacy** in the footer to opt out of future counts in this browser. The editor stores only the opt-out preference for statistics. Do Not Track and Global Privacy Control also disable counting. Downloaded copies, local servers and forks do not contact the counter.
 
 ## Testing the beta
 

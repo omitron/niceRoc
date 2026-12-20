@@ -37,6 +37,7 @@ src/index.html
 src/rocrail/archive.ts
 src/rocrail/live.ts
 src/rocrail/xml.ts
+src/ui/analytics.ts
 src/ui/block.ts
 src/ui/blockSettings.ts
 src/ui/designer.ts

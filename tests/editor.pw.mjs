@@ -985,3 +985,70 @@ test('switch a rightward diagonal exit to down with two rotations', async ({ pag
   await page.selectOption('#routeTo', 'C')
   await expect(page.locator('#routeStatus')).toContainText('S · straight')
 })
+
+test('Pages statistics stay separate from plans and respect browser preferences', async ({ page }) => {
+  const editor = await readFile(new URL('../index.html', import.meta.url), 'utf8')
+  const live = 'https://omitron.github.io/niceRoc/'
+  const requests = []
+  await expect(page.locator('#privacy')).toBeHidden()
+  await page.context().setOffline(false)
+  await page.route('**/*', async (route) => {
+    const req = route.request()
+    if (req.isNavigationRequest()) return route.fulfill({ contentType: 'text/html', body: editor })
+    if (req.url().includes('.goatcounter.com/')) requests.push(req)
+    return route.abort()
+  })
+  for (const url of [
+    'http://localhost:8765/',
+    'https://someone.github.io/niceRoc/',
+    'https://omitron.github.io/other/',
+  ]) {
+    await page.goto(url)
+    await expect(page.locator('#privacy')).toBeHidden()
+  }
+  expect(requests).toHaveLength(0)
+  await page.goto(live + '?plan=hidden.xml#secret', {
+    referer: 'https://www.stummiforum.de/private?name=secret',
+  })
+  await expect.poll(() => requests.length).toBe(1)
+  const request = requests[0]
+  const url = new URL(request.url())
+  expect(url.origin).toBe('https://omitron.goatcounter.com')
+  expect(url.pathname).toBe('/count')
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    p: '/niceRoc/',
+    t: 'niceRoc',
+    r: 'www.stummiforum.de',
+  })
+  expect(request.headers().referer).toBeUndefined()
+  expect(request.headers().cookie).toBeUndefined()
+  await expect(page.locator('#privacy')).toHaveText('Datenschutz')
+  await page.selectOption('#language', 'en')
+  await page.click('#blank')
+  await page.click('#privacy')
+  await expect(page.locator('#privacyTitle')).toHaveText('Privacy')
+  await page.click('#statisticsToggle')
+  await page.reload()
+  await page.click('#privacy')
+  await expect(page.locator('#statisticsToggle')).toHaveText('Count future visits')
+  expect(requests).toHaveLength(1)
+  await page.click('#statisticsToggle')
+  await page.goto(live + 'index.html')
+  await expect.poll(() => requests.length).toBe(2)
+  for (const [key, value] of [
+    ['doNotTrack', '1'],
+    ['globalPrivacyControl', true],
+  ]) {
+    await page.addInitScript(
+      ([key, value]) => {
+        Object.defineProperty(navigator, 'doNotTrack', { configurable: true, value: '0' })
+        Object.defineProperty(navigator, key, { configurable: true, value })
+      },
+      [key, value],
+    )
+    await page.reload()
+    await page.click('#privacy')
+    await expect(page.locator('#statisticsToggle')).toBeDisabled()
+  }
+  expect(requests).toHaveLength(2)
+})

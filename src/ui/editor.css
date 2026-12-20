@@ -231,10 +231,10 @@ button.active .pieceIcon{background:white;border-radius:5px}
 #liveRows{padding:0;list-style:none;font:13px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
 #liveRows li{padding:6px;border-bottom:1px solid #d5e2e8}
 
-#about{background:transparent;color:#21546b;font-size:12px;padding:0 7px;white-space:nowrap}
+#privacy,#about{background:transparent;color:#21546b;font-size:12px;padding:0 7px;white-space:nowrap}
 #connectionState.connected{color:#087868;font-weight:650}
-#aboutDialog{width:min(540px,94vw);max-height:90dvh;border-radius:16px;line-height:1.55}
-#aboutDialog .dismiss{float:right}
+#privacyDialog,#aboutDialog{width:min(540px,94vw);max-height:90dvh;border-radius:16px;line-height:1.55}
+#privacyDialog .dismiss,#aboutDialog .dismiss{float:right}
 #aboutTitle{line-height:44px}
 #aboutVersion{font-size:15px;color:#087868}
 #aboutDialog summary{cursor:pointer;color:#087868;min-height:44px}

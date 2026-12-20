@@ -616,5 +616,12 @@
   "branchNeighbor": "Nachbar",
   "branchNeighborAlt": "Nachbar 2",
   "turnoutProtected": "Nachbargleis ist belegt, verknüpft oder hat besondere Einstellungen.",
-  "turnoutUnavailable": "Keine passende Nachbarkurve frei oder Abzweig bereits verbunden."
+  "turnoutUnavailable": "Keine passende Nachbarkurve frei oder Abzweig bereits verbunden.",
+  "privacy": "Datenschutz",
+  "statisticsNotice": "Die Online-Version zählt Seitenaufrufe mit GoatCounter ohne Cookies. Beim Aufruf erhält der Dienst den festen Seitennamen und ggf. den Hostnamen der verweisenden Website. Er verarbeitet IP-Adresse und Browserdaten, um Besuche zu schätzen und Statistiken zu Region, Browser und Betriebssystem zu erstellen. Gleispläne, Dateinamen und Einstellungen werden nicht an GoatCounter gesendet.",
+  "statisticsChoice": "Die Auswahl gilt ab dem nächsten Aufruf in diesem Browser. Nur die Deaktivierung wird lokal gespeichert. Bei aktivem Do Not Track oder Global Privacy Control sowie in der Offline-Version bleibt die Zählung aus.",
+  "statisticsDetails": "Datenschutz bei GoatCounter",
+  "statisticsDisable": "Künftige Aufrufe nicht zählen",
+  "statisticsEnable": "Künftige Aufrufe zählen",
+  "statisticsBlocked": "Statistik durch Browsereinstellungen deaktiviert"
 }

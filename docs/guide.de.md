@@ -1,4 +1,10 @@
-# niceRoc 0.32.0-beta.4
+# niceRoc 0.32.0-beta.5
+
+## Datenschutz im Online-Editor
+
+Nur die Version unter `https://omitron.github.io/niceRoc/` zählt Seitenaufrufe mit [GoatCounter](https://www.goatcounter.com/help/privacy). Beim Laden übermittelt sie einen festen Seitennamen und ggf. den Hostnamen der verweisenden Website. GoatCounter verarbeitet IP-Adresse und Browserdaten, um Besuche zu schätzen und Statistiken zu Region, Browser und Betriebssystem zu erstellen. Der Zähler verwendet keine Cookies und erhält keine Pläne, Dateinamen, Einstellungen oder URL-Parameter.
+
+Unter **Datenschutz** in der Fußzeile lässt sich die Zählung für künftige Aufrufe in diesem Browser abschalten. Für die Statistik speichert der Editor nur diese Deaktivierung lokal. Auch Do Not Track und Global Privacy Control verhindern die Zählung. Heruntergeladene und lokal bereitgestellte Versionen senden keine Statistik.
 
 ## Wechsel zur Beta
 

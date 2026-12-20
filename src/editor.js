@@ -1,3 +1,4 @@
+import { setupStatistics } from './ui/analytics'
 import { checkDesign } from './core/design'
 import { describeFields, setupFieldHelp } from './ui/help'
 import { blockFields } from './ui/blockSettings'
@@ -3394,7 +3395,7 @@ window.onkeydown = (e) => {
     hideDrawer()
     return
   }
-  if ($('aboutDialog').open) return
+  if ($('aboutDialog').open || $('privacyDialog').open) return
   if (cellMenu && e.key === 'Escape') {
     closeCell()
     render()
@@ -3636,3 +3637,5 @@ if (document.documentElement && desktopPanel()) {
     if (tab === 'routes' || tab === 'checks') setWork(true, tab)
   } catch {}
 }
+
+if (document.documentElement) setupStatistics()

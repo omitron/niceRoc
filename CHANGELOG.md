@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0-beta.5
+
+- Count page loads on the official GitHub Pages site with GoatCounter. Add a bilingual privacy notice and opt-out. Exclude local copies and honor Do Not Track and Global Privacy Control.
+
 ## 0.32.0-beta.4
 
 - Cycle through four diagonal branch directions. Preview placement on the neighboring curve or move an existing turnout there in one undo step.
