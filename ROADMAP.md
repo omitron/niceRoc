@@ -1,0 +1,28 @@
+# Roadmap
+
+Versions 0.17 through 0.29 are implemented. The 0.32 beta is ready for local evaluation. Each milestone keeps the offline HTML usable.
+
+| Version | Outcome | Acceptance example |
+| --- | --- | --- |
+| 0.17 | Modular foundation | Rebuild one file and run the offline regression suite in two browser engines. |
+| 0.18 | Complete German and English interface | Switch languages and reload without changing the plan, IDs, user text or undo history. Cover dialogs, validation and accessibility labels. |
+| 0.19 | Portable projects | Round-trip a versioned `.niceroc` ZIP containing standard plan XML and separate editor metadata. Keep plain XML import and export available. |
+| 0.20 | Hardware inventory | Represent modules, channels and assignments without requiring one manufacturer. Flag duplicate assignments and exhausted capacity. |
+| 0.21 | First reusable block | Preview an entry, main and exit section with configurable detection. Place all parts in one undo step. Edit each placement independently. |
+| 0.22 | Template libraries | Save, share, validate and version reusable definitions. |
+| 0.23 | Nested assemblies | Generate configurable hidden yards or fiddle yards from simpler templates. |
+| 0.24 | Integrated checks | Review geometry, references, section lengths and hardware capacity before export. |
+| 0.25 | Hardware profiles | Create modules from presets or custom project profiles. |
+| 0.26 | Paired yards | Place opposite direction markers and two scissors crossovers in one undo step. |
+| 0.27 | Visual routes | Pick adjacent blocks, inspect a path and write simple switch commands. |
+| 0.28 | Workspace | Float or dock the library and plan tools independently. |
+| 0.29 | Read-only monitoring | Fetch RocWeb snapshots without changing the open plan. |
+| 0.30 | Open-source beta | Rebuild the extracted sources and test upgrades, offline help and recovery. |
+| 0.31 | Block designer | Reuse a 30/180/30 split in a yard with directional stop markers and a 20-unit clearance. |
+| 0.32 | Hardware addressing | Inspect channels, preview addresses and undo all changes for one module together. |
+
+## Yard acceptance scenario
+
+The automated two-yard test covers 45 input and 28 turnout assignments across modules, including eight drives for the two scissors crossovers.
+
+Use a synthetic pair of six-track through yards with opposite preferred directions and scissors crossovers at both ends. Nine tracks have three detection sections each and three long tracks have six each. This uses 45 of 48 inputs across three 16-input modules. Include four eight-output servo modules. Leave long-track positions, addresses and device models configurable.

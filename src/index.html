@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="de">
+<!-- NOTICE -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="ui.niceroc.track.plan"></title>
+<!-- CSS -->
+<header><b>nice<span>Roc</span></b><span id="name"></span><button class="push" id="blank" data-i18n="blank"></button><button id="open" data-msg-title="openFiles" data-i18n="open"></button><input id="file" type="file" accept=".niceroc,.xml,text/xml,application/xml" hidden><button id="project" data-i18n="project" data-msg-title="projectHint"></button><button id="versionsOpen" data-i18n="versionsOpen"></button><button id="exportXML" data-i18n="exportXML"></button><button id="saveAs" title="⇧⌘S" data-i18n="saveAs"></button><button id="save" title="⌘S" data-i18n="save"></button><select id="language" aria-label="Sprache / Language"><option value="de">DE</option><option value="en">EN</option></select></header>
+<nav id="tools">
+<button data-tool="select" data-i18n="tool.select"></button><button data-tool="pan" data-i18n="tool.pan"></button><button data-tool="straight" data-i18n="tool.straight"></button><button data-tool="diagonal" data-i18n="tool.diagonal"></button><button data-tool="connect" data-i18n="tool.connect"></button><button data-tool="curve" data-i18n="tool.curve"></button><button data-tool="right" data-i18n="tool.right"></button><button data-tool="left" data-i18n="tool.left"></button><button data-tool="threeway" data-i18n="tool.threeway"></button><button data-tool="fb" data-i18n="tool.fb"></button><button data-tool="bk" data-i18n="tool.bk"></button>
+<button id="undo" class="push" data-msg-aria-label="ui.undo">↶</button><button id="redo" data-msg-aria-label="ui.redo">↷</button>
+<button id="history" data-i18n="history"></button></nav>
+<div id="levelBar"><button id="libraryToggle" aria-expanded="false" aria-controls="libraryPanel"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="2" width="18" height="16" rx="2"/><path d="M7 2V18M3 6H5M3 10H5"/></svg><span data-i18n="library"></span></button><div id="levels" role="group" data-msg-aria-label="action.levels"></div><button id="macro" data-i18n="macro"></button><button id="hardware" data-i18n="hardware"></button><button id="manageLevels" data-i18n="manageLevels"></button></div>
+<div id="workArea">
+<div id="workPreview" hidden></div>
+<aside id="workPanel" data-msg-aria-label="workTools" hidden>
+<div class="sideHead">
+<button id="workGrip" data-msg-title="dockGrip" data-msg-aria-label="dockGrip"><span data-i18n="workTools"></span></button>
+<label class="dockMenu">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="13" height="15" rx="2"/><path d="M9 3H21V15M21 3L10 14"/></svg>
+<select id="workDock" data-msg-aria-label="dockMenu">
+<option value="float" data-i18n="dockFloat"></option>
+<option value="left" data-i18n="dockLeft"></option>
+<option value="right" data-i18n="dockRight"></option>
+<option value="top" data-i18n="dockTop"></option>
+<option value="bottom" data-i18n="dockBottom"></option>
+</select></label><button id="workClose" data-msg-aria-label="ui.close">×</button></div>
+<div class="workTabs"><button id="routesTab" data-i18n="routes"></button><button id="checksTab" data-i18n="checks"></button><button id="liveTab" data-i18n="live"></button></div>
+<section id="livePane" hidden>
+<p data-i18n="liveInfo"></p>
+<label><span data-i18n="liveUrl"></span><input id="liveUrl" type="url" autocomplete="off" placeholder="http://127.0.0.1:8088"></label>
+<button id="liveConnect" data-i18n="liveStart"></button>
+<p id="liveStatus" role="status"></p><ul id="liveRows"></ul></section>
+<section id="routesPane" hidden>
+<label><span data-i18n="routes"></span><select id="routeList"></select></label>
+<label><span data-i18n="routeFrom"></span><select id="routeFrom"></select></label>
+<label><span data-i18n="routeTo"></span><select id="routeTo"></select></label>
+<button id="reverseRoute" data-i18n="reverseRoute"></button>
+<p id="routeStatus" role="status"></p><button id="saveRoute"></button>
+<button id="deleteRoute" data-i18n="ui.delete"></button></section>
+<section id="checksPane"><button id="refreshChecks" data-i18n="refreshChecks"></button>
+<button id="editLengths" data-i18n="sections"></button>
+<p id="issueSummary"></p><p id="xmlReport"></p><div id="issues"></div></section>
+</aside>
+<div id="workspace">
+<aside id="libraryPanel" hidden data-msg-aria-label="library">
+<div class="sideHead">
+<button id="panelGrip" data-msg-title="dockGrip" data-msg-aria-label="dockGrip"><span data-i18n="library"></span></button>
+<label class="dockMenu">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="13" height="15" rx="2"/><path d="M9 3H21V15M21 3L10 14"/></svg>
+<select id="panelDock" data-msg-aria-label="dockMenu">
+<option value="float" data-i18n="dockFloat"></option>
+<option value="left" data-i18n="dockLeft"></option>
+<option value="right" data-i18n="dockRight"></option>
+<option value="top" data-i18n="dockTop"></option>
+<option value="bottom" data-i18n="dockBottom"></option>
+</select></label><button id="libraryClose" data-msg-aria-label="ui.close">×</button></div>
+<section>
+<button class="launcher" id="sideBlock"><svg viewBox="0 0 42 24" aria-hidden="true"><path d="M1 12H41"/><rect x="11" y="6" width="20" height="12" rx="3"/><circle cx="5" cy="12" r="3"/><circle cx="37" cy="12" r="3"/></svg><span data-i18n="macro"></span></button>
+<button class="launcher" id="sideRoutes"><svg viewBox="0 0 42 24" aria-hidden="true"><path d="M8 18H15L27 6H34M15 18H39"/><circle cx="5" cy="18" r="3"/><circle cx="37" cy="6" r="3"/></svg><span data-i18n="routes"></span></button>
+<button class="launcher" id="sideYard"><svg viewBox="0 0 42 24" aria-hidden="true"><path d="M1 4H26L40 20H15L1 4M8 12H33"/></svg><span data-i18n="newYard"></span></button>
+</section>
+<section>
+<h3 data-i18n="localLibrary"></h3>
+<div id="libraryList"></div>
+<p id="libraryEmpty"></p>
+<div class="sideActions"><button id="libraryImport" data-i18n="importLibrary"></button><button id="libraryExport" data-i18n="exportLibrary"></button></div>
+<input type="file" id="libraryFile" accept=".json,application/json" hidden>
+</section>
+<section>
+<h3 data-i18n="hardware"></h3>
+<div id="moduleList"></div>
+<button id="sideHardware" data-i18n="manageHardware"></button>
+</section>
+</aside>
+<div id="dockPreview" hidden aria-hidden="true"></div>
+<main><svg id="map" xmlns="http://www.w3.org/2000/svg" data-msg-aria-label="ui.track.plan"></svg>
+<section id="cellMenu" hidden aria-labelledby="cellTitle">
+<div id="cellHead"><span id="cellTitle"></span><button id="closeCell" data-msg-aria-label="ui.close">×</button></div>
+<button id="smart" class="active" data-i18n="action.smartConnection"></button><div id="pieceList" class="pieces"></div><button id="cellMacro" data-i18n="macro"></button>
+</section>
+<div id="group" role="group" data-msg-aria-label="ui.edit.selection" hidden>
+<div id="offsets" hidden><label for="offsetX">ΔX</label><input id="offsetX" type="number" step="1"><label for="offsetY">ΔY</label><input id="offsetY" type="number" step="1"></div>
+<button id="propertiesOpen" data-msg-title="ui.properties" data-msg-aria-label="ui.properties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6H7M13 6H21M3 18H12M18 18H21"/><circle cx="10" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg></button>
+<button id="replace" data-msg-title="action.replace" data-msg-aria-label="action.replace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7H21L16 2M21 17H3L8 22"/></svg></button>
+<button id="precise" data-msg-title="ui.move.precisely" data-msg-aria-label="ui.move.precisely"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2V22M2 12H22M8 6L12 2L16 6M8 18L12 22L16 18M6 8L2 12L6 16M18 8L22 12L18 16"/></svg></button>
+<button id="rotateHere" data-msg-title="ui.rotate.90" data-msg-aria-label="ui.rotate.90"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10A8 8 0 1 0 19 16M20 4V10H14"/></svg></button>
+<button id="flipX" data-msg-title="ui.flip.horizontally" data-msg-aria-label="ui.flip.horizontally"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2V22M8 6L2 18H8ZM16 6L22 18H16Z"/></svg></button>
+<button id="flipY" data-msg-title="ui.flip.vertically" data-msg-aria-label="ui.flip.vertically"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12H22M6 8L18 2V8ZM6 16L18 22V16Z"/></svg></button>
+<button id="copy" data-msg-title="ui.copy" data-msg-aria-label="ui.copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H21V21H8ZM4 16H3V3H16V4"/></svg></button>
+<button id="duplicate" data-msg-title="ui.duplicate" data-msg-aria-label="ui.duplicate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8H21V21H8ZM4 16H3V3H16V4M11 14.5H18M14.5 11V18"/></svg></button>
+<button id="remove" data-msg-title="ui.remove" data-msg-aria-label="ui.remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6H21M6 6L7 21H17L18 6M9 6V3H15V6M10 10V17M14 10V17"/></svg></button>
+<button id="abort" data-msg-title="ui.cancel" data-msg-aria-label="ui.cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+<button id="apply" data-msg-title="action.apply" data-msg-aria-label="action.apply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13L10 19L21 5"/></svg></button>
+</div><section id="properties" hidden aria-labelledby="propertyTitle">
+<div id="propertyTitle"></div><div id="fields"></div><div id="propertyError" role="status"></div>
+<div class="row"><button id="propertyCancel" data-i18n="ui.cancel"></button><button id="propertySave" class="active" data-i18n="action.apply"></button></div>
+</section><div id="distance" hidden></div><div id="notice" role="status"></div></main></div></div>
+<div class="row"><button id="paste" data-i18n="ui.paste"></button><button id="turn">↻ 90°</button><button id="inspect" data-i18n="ui.check.plan"></button><button id="followTracks" aria-pressed="false" data-msg-title="ui.adjust.tracks.when.moving.no.replacement" data-i18n="ui.preserve.connections"></button><button id="railCheck" aria-pressed="false" data-i18n="action.connections"></button><span id="railCount" hidden></span><span id="info"></span>
+<button class="push" id="minus" data-msg-aria-label="ui.zoom.out">−</button><span id="zoom"></span><button id="plus" data-msg-aria-label="ui.zoom.in">+</button><button id="fit" data-i18n="ui.fit"></button></div>
+<footer><span id="hint"></span><span class="push" id="storage" role="status"></span><span id="connectionState">Offline</span>
+<button id="about" data-msg-title="betaHelp" aria-haspopup="dialog"><span id="releaseVersion"><!-- VERSION --></span> ⓘ</button></footer>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+<form method="dialog"><button class="dismiss" data-msg-aria-label="ui.close" autofocus>×</button></form>
+<h2 id="aboutTitle">niceRoc <span id="aboutVersion"></span></h2>
+<h3 data-i18n="betaStart"></h3>
+<p data-i18n="betaIntro"></p><p data-i18n="betaEdit"></p><p data-i18n="betaSave"></p><p data-i18n="betaMonitor"></p>
+<details><summary><span data-i18n="betaLicense"></span> · GPL-3.0-only</summary><pre id="licenseText"></pre></details>
+</dialog>
+<dialog id="levelDialog" aria-labelledby="levelTitle">
+<h2 id="levelTitle" data-i18n="ui.levels.export"></h2>
+<p id="levelSummary"></p>
+<div id="levelList"></div>
+<p data-i18n="ui.start.sets.the.initial.level.in"></p>
+<div id="splitActions"><button id="zipLevels" data-i18n="ui.separate.plans.zip"></button><span data-i18n="ui.rocview.import.copies.visible.symbols.with"></span></div>
+<p id="splitStatus" role="status"></p>
+<div id="levelError" role="alert"></div>
+<div class="row"><button id="addLevel" data-i18n="action.addLevel"></button><button class="push" id="cancelLevels" data-i18n="ui.cancel"></button><button id="applyLevels" data-i18n="action.apply"></button><button id="exportLevels" class="active" data-i18n="ui.export.full.plan"></button></div>
+</dialog>
+<dialog class="setup" id="lengthDialog">
+<form method="dialog"><button class="dismiss" data-i18n="ui.cancel"></button></form>
+<h2 data-i18n="sections"></h2><p data-i18n="sectionHelp"></p>
+<div id="lengthFields" class="setupFields"></div><p role="alert" id="lengthError"></p>
+<button id="applyLengths" class="active" data-i18n="action.apply"></button>
+</dialog>
+<dialog id="timeline"><form method="dialog"><button style="float:right" data-i18n="ui.close"></button></form>
+<h2 data-i18n="ui.history"></h2><p data-i18n="ui.choose.a.version.current.version"></p><div id="steps"></div></dialog>
+<dialog id="versionsDialog">
+<form method="dialog"><button style="float:right" data-i18n="ui.close"></button></form>
+<h2 data-i18n="ui.recent.backups"></h2>
+<label><span data-i18n="ui.new.version.name"></span><input id="versionName" maxlength="80" data-msg-placeholder="ui.e.g.station.version.a"></label>
+<button id="storeVersion" class="active" data-i18n="ui.save.version"></button>
+<p data-i18n="ui.local.copies.of.all.levels.up"></p>
+<select id="versions" data-msg-aria-label="ui.saved.versions" size="5"></select>
+<button id="restoreVersion" data-i18n="ui.restore"></button> <button id="dropVersion" data-i18n="ui.delete"></button>
+<p id="versionError" role="status"></p></dialog>
+<dialog id="hardwareDialog" class="setup" aria-labelledby="hwTitle">
+<form method="dialog"><button class="dismiss" data-i18n="ui.close"></button></form>
+<h2 id="hwTitle" data-i18n="hardware"></h2>
+<p data-i18n="hardwareHelp"></p>
+<label><span data-i18n="profiles"></span><select id="profilePicker"></select></label>
+<div class="setupFields">
+<label><span data-i18n="moduleName"></span><input id="moduleName" maxlength="80"></label>
+<label><span data-i18n="kind"></span><select id="moduleKind"><option value="input" data-i18n="input"></option><option value="output" data-i18n="output"></option></select></label>
+<label><span data-i18n="capacity"></span><input id="moduleSize" type="number" min="1" max="4096" value="16"></label>
+<button id="addModule" data-i18n="addModule"></button>
+</div>
+<div class="saveRecipe"><input id="profileName" maxlength="80" data-msg-placeholder="profileName" data-msg-aria-label="profileName"><button id="saveProfile" data-i18n="saveProfile"></button></div>
+<p id="moduleError" role="alert"></p>
+<p id="noModules" data-i18n="noModules"></p>
+<section id="moduleDetails">
+<label><span data-i18n="module"></span><select id="moduleSelect"></select></label>
+<strong id="moduleUsage"></strong>
+<div id="portMap"></div>
+<p id="portInfo" role="status"></p>
+<details id="rangePanel"><summary data-i18n="rangeTitle"></summary>
+<p data-i18n="rangeHelp"></p>
+<div class="setupFields">
+<label><span data-i18n="interfaceId"></span><input id="rangeIid" maxlength="80"></label>
+<label>Bus<input type="number" id="rangeBus" min="0" value="0"></label>
+<label><span data-i18n="rangeStart"></span><input type="number" id="rangeStart" min="1"></label>
+<label id="portCountLabel"><span data-i18n="portCount"></span><input type="number" min="0" max="256" id="portCount"></label>
+</div>
+<pre id="addressPreview"></pre><p id="rangeStatus" role="status"></p>
+<button id="applyAddresses" data-i18n="applyAddresses" class="active"></button>
+<button id="forgetRange" data-i18n="forgetRange"></button></details>
+<p id="noTargets" data-i18n="noTargets"></p>
+<div id="assignRow" class="setupFields">
+<label><span data-i18n="channel"></span><input id="moduleChannel" type="number" min="1"></label>
+<label><span data-i18n="device"></span><select id="moduleTarget"></select></label>
+<button id="assign" class="active" data-i18n="assign"></button>
+</div>
+<div id="assignmentList"></div>
+<button id="deleteModule" data-i18n="deleteModule"></button>
+</section>
+</dialog>
+<dialog id="blockDialog" class="setup" aria-labelledby="blockTitle">
+<form method="dialog"><button class="dismiss" data-i18n="ui.cancel"></button></form>
+<h2 id="blockTitle" data-i18n="macro"></h2>
+<div class="setupFields">
+<label><span data-i18n="prefix"></span><input id="blockPrefix" maxlength="48" value="B"></label>
+<label><span data-i18n="length"></span><input id="blockLength" type="number" min="0" value="0"></label>
+<label><span data-i18n="span"></span><input id="blockSpan" type="number" min="7" max="64" value="7"></label>
+</div>
+<strong data-i18n="detect"></strong>
+<div class="setupFields detectors">
+<label><input type="checkbox" id="entrySensor" checked><span data-i18n="entry"></span></label>
+<label><input type="checkbox" id="mainSensor" checked><span data-i18n="mainSection"></span></label>
+<label><input type="checkbox" id="exitSensor" checked><span data-i18n="exit"></span></label>
+</div>
+<label><span data-i18n="module"></span><select id="blockModule"></select></label>
+<section id="designer">
+<div class="designTitle"><strong data-i18n="designTitle"></strong><button id="lessZone" data-msg-aria-label="lessZone">−</button><button id="moreZone" data-msg-aria-label="moreZone">+</button><button id="splitZones" data-i18n="splitZones"></button></div>
+<div id="zoneGraphic"><div id="zoneTrack"></div><div id="zoneStops"></div></div>
+<p id="designReadout" role="status"></p>
+<div id="zoneRows"></div>
+<div class="setupFields">
+<label><span data-i18n="clearance"></span><input id="clearance" type="number" min="0" value="0"></label>
+<label><span data-i18n="braking"></span><input id="braking" type="number" min="0" value="0"></label>
+</div></section>
+<div id="blockSettings"></div>
+<p id="blockSummary" role="status"></p><p data-i18n="templateInfo"></p>
+<button id="previewBlock" data-i18n="preview" class="active"></button>
+<div class="saveRecipe"><input id="blockTemplateName" maxlength="60" data-msg-placeholder="templateName" data-msg-aria-label="templateName"><button id="blockTemplateSave" data-i18n="saveTemplate"></button></div>
+<div role="status" id="blockTemplateStatus"></div>
+</dialog>
+<dialog id="yardDialog" class="setup" aria-labelledby="yardTitle">
+<form method="dialog"><button class="dismiss" data-i18n="ui.cancel"></button></form>
+<h2 id="yardTitle" data-i18n="yard"></h2>
+<p data-i18n="yardHelp"></p>
+<div class="setupFields">
+<label><span data-i18n="yardMode"></span><select id="yardMode"><option value="through" data-i18n="through"></option><option value="pair" data-i18n="pair"></option><option value="stub" data-i18n="stub"></option></select></label>
+<label><span data-i18n="yardDirection"></span><select id="yardDirection"><option value="" data-i18n="bothWays"></option><option value="west" data-i18n="ui.west"></option><option value="east" data-i18n="ui.east"></option></select></label>
+<label><span data-i18n="tracks"></span><input id="yardCount" type="number" min="2" max="12" value="6"></label>
+</div>
+<div class="setupFields">
+<label><span data-i18n="blockSource"></span><select id="yardSource"></select></label>
+<label><span data-i18n="prefix"></span><input id="yardPrefix" maxlength="48"></label>
+</div>
+<p id="pairHelp" data-i18n="pairHelp" hidden></p><strong id="doubleTitle" data-i18n="doubleTracks"></strong>
+<div id="yardDouble" role="group" aria-labelledby="doubleTitle" class="detectors"></div>
+<div class="setupFields detectors">
+<label><input id="yardInputs" type="checkbox"><span data-i18n="autoInputs"></span></label>
+<label><input id="yardOutputs" type="checkbox"><span data-i18n="autoOutputs"></span></label>
+</div>
+<div id="yardSettings"></div>
+<p id="yardSummary" role="status"></p>
+<details id="yardAssignments" hidden><summary data-i18n="yardChannels"></summary><div id="yardLines"></div></details>
+<button id="previewYard" class="active" data-i18n="preview"></button>
+<div class="saveRecipe"><input id="yardTemplateName" maxlength="60" data-msg-placeholder="templateName" data-msg-aria-label="templateName"><button id="yardTemplateSave" data-i18n="saveTemplate"></button></div>
+<div role="status" id="yardTemplateStatus"></div>
+</dialog>
+<!-- LICENSE -->
+<!-- JS -->
+</html>
