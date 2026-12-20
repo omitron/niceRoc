@@ -1,6 +1,10 @@
 # niceRoc 0.32.0-beta.4
 
-niceRoc is an independent, offline editor for Rocrail track plans. Draw tracks, move groups, inspect connections and edit individual elements with a mouse or touch. Keep working across reloads, undo a sequence of changes and export all levels or selected levels for testing in RocView.
+**[Try niceRoc online →](https://omitron.github.io/niceRoc/)**
+
+Open the six-track demo in your browser. No installation or sign-in required. Choose **EN** in the header for English. Export your project before switching browsers or moving to the offline editor.
+
+niceRoc is an independent, offline-capable editor for Rocrail track plans. Draw tracks, move groups, inspect connections and edit individual elements with a mouse or touch. Keep working across reloads, undo a sequence of changes and export all levels or selected levels for testing in RocView.
 
 **[German user guide](docs/guide.de.md)** · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
