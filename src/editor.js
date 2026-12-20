@@ -1,3 +1,7 @@
+import { namesPanel } from './ui/naming'
+import { tags as namingTags, nextName, reserveMetadata } from './core/naming'
+import { references } from './core/removal'
+import { reviewRemoval } from './ui/removal'
 import { setupStatistics } from './ui/analytics'
 import { checkDesign } from './core/design'
 import { describeFields, setupFieldHelp } from './ui/help'
@@ -352,13 +356,15 @@ function singleLevelFile({ id, name }) {
   return { filename, data: checkedXML(copy) }
 }
 
-function manageLevels() {
+function manageLevels(create = false) {
   if (stage || gesture || saving) return note(msg('ui.finish.editing.first'))
   closeCell()
   render()
   const dialog = $('levelDialog'),
     headers = levelHeaders(),
-    all = levelObjects(),
+    all = levelObjects().filter(
+      (e) => !(e.tagName === 'st' && attr(e, 'show') === 'false' && !e.hasAttribute('z')),
+    ),
     visible = new Set(objects())
   const rows = [...$('levels').children].map((button) => {
     const id = +button.value,
@@ -372,6 +378,7 @@ function manageLevels() {
       total: elements.length,
     }
   })
+  const pending = []
   const ids = headers.map((e) => +attr(e, 'z'))
   const invalid =
     [...ids, ...rows.map((row) => row.id)].some((i) => !Number.isSafeInteger(i) || i < 0) ||
@@ -412,8 +419,10 @@ function manageLevels() {
           ? msg('ui.name.every.level')
           : ''
     $('levelError').textContent = error
-    $('zipLevels').disabled = invalid || rows.some((row) => !row.name.trim())
-    $('applyLevels').disabled = $('exportLevels').disabled = !!error
+    $('zipLevels').disabled = pending.length > 0 || invalid || rows.some((row) => !row.name.trim())
+    $('applyLevels').disabled = !!error
+    $('exportLevels').disabled = !!error || pending.length > 0
+    $('applyLevels').classList.toggle('active', pending.length > 0)
   }
   function draw() {
     const list = $('levelList'),
@@ -466,15 +475,20 @@ function manageLevels() {
       }
       action('↑', msg('ui.move.up'), !i, () => move(i - 1))
       action('↓', msg('ui.move.down'), i === rows.length - 1, () => move(i + 1))
-      action(
+      const drop = action(
         '×',
-        msg('ui.delete.empty.level'),
-        rows.length === 1 || row.total > 0 || !!row.header?.childElementCount,
+        msg('markLevel'),
+        invalid ||
+          rows.length === 1 ||
+          !!row.header?.childElementCount ||
+          !rows.some((other) => other !== row && !hidden(other)),
         () => {
+          if (!row.fresh) pending.push({ row, i, start })
           rows.splice(i, 1)
           if (start === row) start = rows.find((r) => !hidden(r))
         },
       )
+      drop.className = 'deleteLevel'
       const geometry = action(
         msg('ui.rocview.import'),
         msg('ui.copy.only.visible.symbols.for.rocview'),
@@ -488,7 +502,11 @@ function manageLevels() {
     })
     describeFields(list)
     list.scrollTop = scroll
-    $('addLevel').disabled = nextID() === undefined
+    $('pendingLevels').hidden = !pending.length
+    $('pendingLevels').querySelector('span').textContent =
+      msg('markedLevels') + ' ' + pending.map(({ row }) => 'Z ' + row.id + ' · ' + row.name).join(', ')
+    $('applyLevels').textContent = msg(pending.length ? 'reviewLevels' : 'action.apply')
+    $('addLevel').disabled = invalid || nextID() === undefined
     $('addLevel').title = $('addLevel').disabled
       ? msg('ui.level.ids.0.to.9.are')
       : msg('ui.create.a.level')
@@ -500,20 +518,39 @@ function manageLevels() {
       (needsOrder ? msg('ui.applying.will.reset.the.tab.order') : '')
     validate()
   }
+  $('undoLevelRemoval').onclick = () => {
+    while (pending.length) {
+      const entry = pending.pop()
+      rows.splice(entry.i, 0, entry.row)
+      if (entry.start === entry.row) start = entry.row
+    }
+    draw()
+  }
   $('addLevel').onclick = () => {
     const id = nextID()
     if (id === undefined) return
-    const row = { id, name: msg('ui.level') + id, total: 0, count: 0 }
+    const row = { id, name: msg('ui.level') + id, total: 0, count: 0, fresh: true }
     rows.push(row)
     start = row
     draw()
     $('levelList').lastElementChild.querySelector('input').select()
   }
   function apply(download) {
+    if (!pending.length) return finish(download)
+    const removed = pending.map((entry) => entry.row)
+    const targets = all.filter((e) => removed.some((row) => row.id === +attr(e, 'z')))
+    reviewRemoval(doc, targets, hardware, removed, beforeDelete, (remove) => finish(download, remove))
+  }
+  function finish(download, remove) {
     dialog.close()
     const root = doc.documentElement
     change(
       () => {
+        if (remove) {
+          hardware = remove()
+          for (const { row } of pending) views.delete(row.id)
+          joinStart = null
+        }
         // Reuse header positions so comments and foreign nodes stay in place.
         const slots = [...root.children].filter((e) => e.tagName === 'zlevel')
         const nodes = rows.map((row, i) => {
@@ -527,7 +564,7 @@ function manageLevels() {
         slots.forEach((slot, i) => (nodes[i] ? slot.replaceWith(nodes[i]) : slot.remove()))
         for (const node of nodes.slice(slots.length)) root.appendChild(node)
       },
-      msg('ui.edit.levels'),
+      msg(remove ? 'removeLevels' : 'ui.edit.levels'),
       start.id,
     )
     if (z !== start.id) switchLevel(start.id)
@@ -546,9 +583,14 @@ function manageLevels() {
   $('exportLevels').onclick = () => apply(true)
   draw()
   dialog.showModal()
+  if (create) {
+    if (!invalid && $('addLevel').disabled) $('levelError').textContent = msg('ui.level.ids.0.to.9.are')
+    else $('addLevel').click()
+  }
 }
+$('newLevel').onclick = () => manageLevels(true)
 $('cancelLevels').onclick = () => $('levelDialog').close()
-$('manageLevels').onclick = manageLevels
+$('manageLevels').onclick = () => manageLevels()
 function refresh() {
   const all = objects(),
     levels = new Map(),
@@ -644,7 +686,13 @@ function place(type, x, y, r = 0, id) {
   const list = doc.querySelector('plan > ' + k + 'list') || add(doc.documentElement, k + 'list', {})
   node.setAttribute(
     'id',
-    id || k + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9),
+    id ||
+      freshID(
+        k,
+        hardware.naming?.enabled
+          ? new Set([...doc.querySelectorAll('[id]')].map((e) => e.id))
+          : new Set(),
+      ),
   )
   return list.appendChild(node)
 }
@@ -910,49 +958,26 @@ function turn() {
   transform('rotate')
 }
 function referenced(nodes) {
-  const ids = new Set(nodes.map((e) => attr(e, 'id')).filter(Boolean)),
-    hits = new Set()
-  for (const d of hardware.dimensions ?? [])
-    if (nodes.some((e) => e.tagName === 'bk' && e.id === d.id)) hits.add(d.id)
-  for (const s of hardware.sections ?? [])
-    if (nodes.some((e) => e.tagName === 'fb' && attr(e, 'id') === s.id)) hits.add(s.id)
-  for (const a of hardware.assignments) {
-    if (nodes.some((e) => e.tagName === a.tag && attr(e, 'id') === a.id)) hits.add(a.id)
-  }
-  const ignored = new Set(nodes.flatMap((e) => [e, ...e.querySelectorAll('*')]))
-  for (const el of doc.querySelectorAll('*')) {
-    if (ignored.has(el)) continue
-    for (const a of el.attributes) {
-      if (
-        [
-          'x',
-          'y',
-          'z',
-          'cx',
-          'cy',
-          'ori',
-          'type',
-          'state',
-          'show',
-          'addr',
-          'addr1',
-          'addr2',
-          'port',
-          'port1',
-          'port2',
-          'bus',
-          'prev_id',
-        ].includes(a.name)
-      )
-        continue
-      if (ids.has(a.value)) hits.add(a.value)
-      for (const token of a.value.split(/[,;|\s]+/)) if (ids.has(token)) hits.add(token)
-      for (const match of a.value.matchAll(/\[([^\]]+?)[+-]?\]/g))
-        if (ids.has(match[1])) hits.add(match[1])
-    }
-  }
-  return [...hits]
+  const { assigned, sections, dimensions, links } = references(doc, nodes, hardware)
+  return [...new Set([...assigned, ...sections, ...dimensions, ...links].map((row) => row.id))]
 }
+function beforeDelete() {
+  const data = xml()
+  if (!rememberCopy(data, title, msg('beforeDelete'))) return false
+  try {
+    return snapshots().some(
+      (s) =>
+        s.automatic &&
+        s.data === data &&
+        s.z === z &&
+        s.title === title &&
+        JSON.stringify(s.hardware) === JSON.stringify(hardware),
+    )
+  } catch {
+    return false
+  }
+}
+$('deleteCancel').onclick = () => $('deleteDialog').close()
 // Only carry drawing attributes to a copy. No decoder configuration or actions.
 function layoutCopy(e) {
   const copy = doc.createElement(e.tagName)
@@ -1005,6 +1030,11 @@ function pasteGroup(duplicate = false) {
   const [cx, cy] = cell([map.clientWidth / 2, map.clientHeight / 2])
   const ids = new Set([...doc.querySelectorAll('[id]')].map((e) => attr(e, 'id')))
   for (const e of nodes) {
+    if (hardware.naming?.enabled && namingTags.includes(e.tagName)) {
+      e.setAttribute('id', freshID(e.tagName, ids))
+      e.setAttribute('z', z)
+      continue
+    }
     const base = (attr(e, 'id') || e.tagName) + '_Kopie'
     let i = 1
     while (ids.has(base + i)) i++
@@ -1625,7 +1655,13 @@ function groupControls() {
   $('propertiesOpen').hidden = active || selected.length !== 1
   $('replace').hidden = active || selected.length !== 1
   $('properties').hidden = !stage?.properties
-  $('group').hidden = !!stage?.properties || (!active && !allowedGroup())
+  $('group').hidden =
+    (workTab === 'names' &&
+      !$('workPanel').hidden &&
+      !active &&
+      $('nameRows').contains(document.activeElement)) ||
+    !!stage?.properties ||
+    (!active && !allowedGroup())
   $('remove').hidden = $('precise').hidden = $('copy').hidden = $('duplicate').hidden = active
   $('followTracks').disabled = active
   $('offsets').hidden = !stage?.offset
@@ -1772,12 +1808,15 @@ function diagnostics() {
 }
 function locateIssue(node) {
   if (stage || gesture) return note(msg('ui.finish.editing.first'))
-  if (!desktopPanel()) setWork(false)
+  if (!desktopPanel() && workTab !== 'names') setWork(false)
   choose('select')
   switchLevel(+attr(node, 'z'))
   selected = [node]
   const [x, y, w, h] = rect(node)
-  scale = Math.max(32, scale)
+  scale =
+    workTab === 'names'
+      ? Math.min(Math.max(32, scale), map.clientWidth / (w + 2), map.clientHeight / (h + 2))
+      : Math.max(32, scale)
   ox = map.clientWidth / 2 - (x + w / 2) * scale
   oy = map.clientHeight / 2 - (y + h / 2) * scale
   render()
@@ -1807,6 +1846,7 @@ function xmlReport() {
   )
 }
 const live = document.documentElement ? monitor(() => doc) : null
+$('openNames').onclick = $('namesTab').onclick = () => setWork(true, 'names')
 $('liveTab').onclick = () => setWork(true, 'live')
 let routeMarks = ''
 let workTab = 'checks',
@@ -1821,6 +1861,7 @@ function setWork(open, tab = workTab) {
   if (!open || tab !== 'live') live?.stop()
   $('workPanel').scrollTop = 0
   workTab = tab
+  $('workArea').classList.toggle('renaming', open && tab === 'names')
   layoutPanel(() => {
     $('workPanel').hidden = !open
   })
@@ -1834,6 +1875,13 @@ function setWork(open, tab = workTab) {
 }
 function refreshWork() {
   if (!document.documentElement || $('workPanel').hidden) return
+  if (workTab === 'names')
+    namesPanel(doc, items, hardware, locateIssue, (apply, label) => {
+      if (stage || gesture) return note(msg('ui.finish.editing.first'))
+      change(() => {
+        hardware = apply()
+      }, label)
+    })
   if (workTab === 'live') live?.render()
   if (workTab === 'routes')
     routeMarks = routePanel(
@@ -2180,6 +2228,8 @@ function applyRoute(route) {
   }
 }
 function freshID(tag, used) {
+  if (hardware.naming?.enabled && namingTags.includes(tag))
+    return nextName(hardware.naming, tag, reserveMetadata(used, hardware))
   let id
   do {
     id = tag + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9)
@@ -2452,6 +2502,10 @@ $('railCheck').onclick = () => {
   if (inspectRails) note(msg('ui.yellow.means.open.red.means.blocked'))
 }
 
+function nameOutline(node) {
+  const [x, y, w, h] = rect(node)
+  return `<rect id="nameHighlight" x="${x * 32 - 1}" y="${y * 32 - 1}" width="${w * 32 + 2}" height="${h * 32 + 2}" rx="5" stroke="#e37808" stroke-width="3" fill="#ffb534" fill-opacity=".12" pointer-events="none"/>`
+}
 function render() {
   let preview = ''
   if (isTurnout(tool)) turnoutHint(gesture?.piece)
@@ -2544,6 +2598,9 @@ function render() {
     scale / 32 +
     ')"><rect width="10000" height="10000" fill="#fff"/><rect width="10000" height="10000" fill="url(#grid)"/>' +
     visibleItems.map(symbol).join('') +
+    (workTab === 'names' && !$('workPanel').hidden && selected.length === 1 && !stage
+      ? nameOutline(selected[0])
+      : '') +
     (workTab === 'routes' && !$('workPanel').hidden ? routeMarks : '') +
     (document.documentElement && !$('workPanel').hidden && workTab === 'checks'
       ? checks
@@ -3027,9 +3084,12 @@ $('abort').onclick = () => {
 }
 $('remove').onclick = () => {
   if (stage || !allowedGroup()) return
-  const refs = referenced(selected)
-  if (refs.length) return note(msg('ui.deletion.blocked.references.to') + refs.slice(0, 4).join(', '))
-  change(() => selected.forEach((e) => e.remove()), msg('ui.remove'))
+  if (saving || $('deleteDialog').open) return
+  reviewRemoval(doc, selected, hardware, [], beforeDelete, (apply) =>
+    change(() => {
+      hardware = apply()
+    }, msg('ui.remove')),
+  )
 }
 function discard() {
   if (hardwareChanged()) return confirm(msg('projectDiscard'))
@@ -3128,7 +3188,14 @@ function startYard(saved, name) {
         const node = drawingNode(p.type, left + p.x, top + p.y, p.r)
         node.setAttribute('id', p.id)
         if (p.type === 'crossing') node.setAttribute('rectcrossing', 'true')
-        if (p.length !== undefined) configureNode(node, p.length, macro.settings, macro.mapping)
+        if (p.length !== undefined)
+          configureNode(
+            node,
+            p.length,
+            macro.settings,
+            macro.mapping,
+            macro.pieces.filter((q) => q.type === 'fb' && q.block === p.id).map((q) => q.id),
+          )
         if (p.block) node.setAttribute('blockid', p.block)
         return node
       })
@@ -3172,7 +3239,7 @@ function initLibrary() {
   if (desktopPanel())
     try {
       const tab = localStorage.getItem('niceRoc.tools')
-      if (tab === 'routes' || tab === 'checks') $('workPanel').hidden = false
+      if (tab === 'names' || tab === 'routes' || tab === 'checks') $('workPanel').hidden = false
     } catch {}
 }
 function startBlock(anchor, saved, name) {
@@ -3190,7 +3257,14 @@ function startBlock(anchor, saved, name) {
       const nodes = macro.parts.map(({ tag, id, offset }) => {
         const node = drawingNode(tag === 'tk' ? 'straight' : tag, x + offset, y, 0)
         node.setAttribute('id', id)
-        if (tag === 'bk') configureNode(node, macro.length, macro.settings, macro.mapping)
+        if (tag === 'bk')
+          configureNode(
+            node,
+            macro.length,
+            macro.settings,
+            macro.mapping,
+            macro.parts.filter((q) => q.tag === 'fb').map((q) => q.id),
+          )
         else node.setAttribute('blockid', macro.id)
         return node
       })
@@ -3395,7 +3469,7 @@ window.onkeydown = (e) => {
     hideDrawer()
     return
   }
-  if ($('aboutDialog').open || $('privacyDialog').open) return
+  if ($('aboutDialog').open || $('privacyDialog').open || $('deleteDialog').open) return
   if (cellMenu && e.key === 'Escape') {
     closeCell()
     render()
@@ -3407,6 +3481,7 @@ window.onkeydown = (e) => {
     return
   }
   if (
+    $('nameDialog').open ||
     $('yardDialog').open ||
     $('blockDialog').open ||
     $('hardwareDialog').open ||
@@ -3634,7 +3709,7 @@ if (!restore()) {
 if (document.documentElement && desktopPanel()) {
   try {
     const tab = localStorage.getItem('niceRoc.tools')
-    if (tab === 'routes' || tab === 'checks') setWork(true, tab)
+    if (tab === 'names' || tab === 'routes' || tab === 'checks') setWork(true, tab)
   } catch {}
 }
 

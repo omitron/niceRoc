@@ -1,3 +1,4 @@
+import { freeTrack, nextName, formatName, reserveMetadata } from './naming'
 import { assignInputs, checkDesign, type Design, type Pin } from './design'
 import { checkSettings, mappingModes, type BlockSettings, type Mapping } from './blockSettings'
 import { t } from '../i18n'
@@ -21,7 +22,14 @@ export function availableInputs(hardware: Inventory, name: string) {
 
 // Build a detached proposal. Internal references and channel reservations
 // belong to this placement only and become live together on Apply.
-export function planBlock(options: BlockOptions, ids: Set<string>, hardware: Inventory, pins?: Pin[]) {
+export function planBlock(
+  options: BlockOptions,
+  ids: Set<string>,
+  hardware: Inventory,
+  pins?: Pin[],
+  track = 0,
+  section = '',
+) {
   const { prefix, length, span, detection, module } = options
   if (
     !/^[\p{L}\p{N}_-]{1,48}$/u.test(prefix) ||
@@ -61,14 +69,22 @@ export function planBlock(options: BlockOptions, ids: Set<string>, hardware: Inv
       i === 0 ? 0 : i === last ? span - 1 : slots[Math.floor((i * (slots.length - 1)) / last)]
     roles.set(offset, i === 0 ? 'entry' : i === last ? 'exit' : i === 1 ? 'main' : 'main' + i)
   })
-  const occupied = new Set(ids)
-  for (const s of [...(hardware.sections ?? []), ...(hardware.dimensions ?? [])]) occupied.add(s.id)
-  for (const a of hardware.assignments) occupied.add(a.id)
+  const rules = hardware.naming?.enabled ? { ...hardware.naming, area: prefix } : undefined
+  const occupied = reserveMetadata(new Set(ids), hardware)
   let n = 0,
     id: string,
     parts: Part[]
   do {
-    id = prefix + '-' + String(++n).padStart(2, '0')
+    n++
+    id = rules
+      ? formatName(rules, 'bk', track || n, undefined, section)
+      : prefix + '-' + String(n).padStart(2, '0')
+    if (rules) {
+      if (track && occupied.has(id)) throw Error(t('nameConflict') + ' ' + id)
+      if (!track) id = formatName(rules, 'bk', freeTrack(rules, occupied, n))
+    }
+    const used = new Set(occupied)
+    used.add(id)
     parts = []
     for (let offset = 0; offset < span; offset++) {
       if (offset === middle + 1) {
@@ -76,7 +92,11 @@ export function planBlock(options: BlockOptions, ids: Set<string>, hardware: Inv
         offset += 3
       } else {
         const role = roles.get(offset)
-        parts.push({ tag: role ? 'fb' : 'tk', id: id + '-' + (role ?? 't' + offset), offset })
+        parts.push({
+          tag: role ? 'fb' : 'tk',
+          id: rules ? nextName(rules, role ? 'fb' : 'tk', used, id) : id + '-' + (role ?? 't' + offset),
+          offset,
+        })
       }
     }
   } while (parts.some((p) => occupied.has(p.id)))

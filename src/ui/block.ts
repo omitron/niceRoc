@@ -36,6 +36,7 @@ export function configureBlock(
     )
     module.value = ''
   }
+  if (hardware.naming?.enabled) input('blockPrefix').value = hardware.naming.area
   const prefs = templateSettings('blockSettings', saved)
   const design = designer(saved, hardware, update)
   const spec = () => ({

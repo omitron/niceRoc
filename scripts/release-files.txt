@@ -27,8 +27,11 @@ src/core/design.ts
 src/core/geometry.ts
 src/core/history.ts
 src/core/library.ts
+src/core/naming.ts
 src/core/network.ts
 src/core/project.ts
+src/core/removal.ts
+src/core/rename.ts
 src/core/routes.ts
 src/core/yard.ts
 src/editor.js
@@ -47,7 +50,9 @@ src/ui/help.ts
 src/ui/inventory.ts
 src/ui/library.ts
 src/ui/monitor.ts
+src/ui/naming.ts
 src/ui/ports.ts
+src/ui/removal.ts
 src/ui/routes.ts
 src/ui/sections.ts
 src/ui/symbols.ts

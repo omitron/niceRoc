@@ -1052,3 +1052,258 @@ test('Pages statistics stay separate from plans and respect browser preferences'
   }
   expect(requests).toHaveLength(2)
 })
+
+test('review linked selection, protect unknown references and undo the cleanup', async ({ page }) => {
+  const plan =
+    '<plan><bklist><bk id="sb1" x="1" y="0"/><bk id="cb1" x="1" y="2"/></bklist><swlist><sw id="sw4" x="0" y="0"/><sw id="sw7" x="0" y="2"/></swlist><tklist><tk id="T" x="6" y="2" blockid="sb1" routeids="[sb1+]-[cb1-],keep"/></tklist><stlist><st id="[sb1+]-[cb1-]" bka="sb1" bkb="cb1" show="false"><swcmd id="sw4" cmd="straight"/><swcmd id="sw7" cmd="turnout"/></st></stlist></plan>'
+  const select = async (data) =>
+    page.evaluate(
+      `load(${JSON.stringify(data)},'yard.xml');selected=items.filter(e=>e.tagName!=='tk');render();$('remove').click()`,
+    )
+  await select(plan.replace('</plan>', '<foreign ref="sw7"/></plan>'))
+  await expect(page.locator('#deleteBlocked')).toContainText('ref → sw7')
+  await expect(page.locator('#deleteConfirm')).toBeHidden()
+  await page.click('#deleteCancel')
+  await select(plan)
+  const before = await page.evaluate('xml()')
+  for (const id of ['sb1', 'cb1', 'sw4', 'sw7', 'T'])
+    await expect(page.locator('#deleteCleanup')).toContainText(id)
+  await page.click('#deleteConfirm')
+  expect(await page.evaluate('xml()')).toContain('routeids="keep"')
+  expect(await page.evaluate('xml()')).not.toContain('sb1')
+  await page.click('#undo')
+  expect(await page.evaluate('xml()')).toBe(before)
+})
+
+test('new level, cancel and confirm deletion with snapshot, hardware, routes and recovery', async ({
+  page,
+}) => {
+  const plan =
+    '<plan><zlevel z="0" title="Yard"/><zlevel z="4" title="Station"/><!--keep--><bklist><bk x="1" y="0" id="sb1"/><bk x="2" y="3" z="4" id="B"/></bklist><fblist><fb id="F" x="0" y="0" show="false"/></fblist><stlist><st id="internal" show="false" x="0" y="0" bka="B" bkb="B"/><st id="route" show="false" x="0" y="0" bka="sb1" bkb="B"/></stlist></plan>'
+  const hw = {
+    modules: [{ name: 'M', kind: 'input', channels: 8 }],
+    assignments: [{ module: 'M', id: 'F', tag: 'fb', channel: 1 }],
+    sections: [{ id: 'F', length: 10 }],
+    dimensions: [{ id: 'sb1', braking: 0, clearance: 2 }],
+  }
+  await page.evaluate(
+    `load(${JSON.stringify(plan)},'yard.xml',${JSON.stringify(hw)});remember=true;checkpoint()`,
+  )
+  await page.click('#newLevel')
+  await page.locator('#levelList input').last().fill('Fresh')
+  await page.click('#applyLevels')
+  await expect(page.locator('#levels [aria-pressed=true]')).toHaveText('Fresh')
+  const before = await page.evaluate('xml()')
+  await page.click('#manageLevels')
+  const remove = page.locator('.deleteLevel').first()
+  await remove.click()
+  await page.click('#undoLevelRemoval')
+  await expect(page.locator('.levelRow')).toHaveCount(3)
+  await remove.click()
+  await page.click('#applyLevels')
+  await expect(page.locator('#deleteScope')).toContainText('Yard (1/2)')
+  await expect(page.locator('#deleteCleanup')).toContainText('M / 1')
+  await page.fill('#deleteInput', 'Z 4')
+  await expect(page.locator('#deleteConfirm')).toBeDisabled()
+  await page.click('#deleteCancel')
+  await page.click('#cancelLevels')
+  expect(await page.evaluate('xml()')).toBe(before)
+  await page.click('#manageLevels')
+  await remove.click()
+  await page.click('#applyLevels')
+  await page.fill('#deleteInput', 'Z 0')
+  await page.click('#deleteConfirm')
+  await expect(page.locator('#levels button')).toHaveCount(2)
+  const after = await page.evaluate('checkedXML()')
+  expect(after).toContain('<!--keep-->')
+  expect(after).toContain('id="internal"')
+  expect(after).not.toContain('id="route"')
+  expect(await page.evaluate('hardware.assignments.length')).toBe(0)
+  expect(await page.evaluate('snapshots()[0].data')).toBe(before)
+  expect(await page.evaluate('snapshots()[0].hardware')).toEqual(hw)
+  await page.reload()
+  await page.click('#undo')
+  expect(await page.evaluate('xml()')).toBe(before)
+  expect(await page.evaluate('hardware')).toEqual(hw)
+  await page.click('#redo')
+  expect(await page.evaluate('checkedXML()')).toBe(after)
+})
+
+test('protect last level and refuse unsafe deletion if backup fails', async ({ page }) => {
+  await page.selectOption('#language', 'en')
+  await page.click('#manageLevels')
+  await expect(page.locator('.deleteLevel')).toBeDisabled()
+  await page.click('#addLevel')
+  await page.locator('.deleteLevel').first().click()
+  await page.click('#applyLevels')
+  await expect(page.locator('#deleteScope')).toContainText('Z 0')
+  await page.fill('#deleteInput', 'Z 0')
+  const original = await page.evaluate('xml()')
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw Error('quota')
+    }
+  })
+  await page.click('#deleteConfirm')
+  await expect(page.locator('#deleteError')).toContainText('Backup failed')
+  expect(await page.evaluate('xml()')).toBe(original)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#deleteDialog')).toBeHidden()
+  await page.click('#cancelLevels')
+  expect(await page.evaluate('xml()')).toBe(original)
+})
+
+test('names: preview, focus, swap references and undo across reload', async ({ page }) => {
+  await page.evaluate(() =>
+    load(
+      '<plan><zlevel z="0" title="Schattenbahnhof"/><bklist><bk x="1" y="1" id="Alt1"><fbevent id="RM" from="Alt2" action="in" byroute="[Alt1+]-[Alt2-]"/></bk><bk x="7" y="1" id="Alt2"/></bklist><fblist><fb id="RM" x="5" y="1" blockid="Alt1" routeids="[Alt1+]-[Alt2-]"/></fblist><stlist><st id="[Alt1+]-[Alt2-]" show="false" x="0" y="0" bka="Alt1" bkb="Alt2"/></stlist></plan>',
+      'sample.xml',
+      { modules: [], assignments: [], dimensions: [{ id: 'Alt1', clearance: 10, braking: 0 }] },
+    ),
+  )
+  await page.evaluate('remember=true;checkpoint()')
+  await page.click('#openNames')
+  const fields = page.locator('#nameRows input')
+  await expect(fields).toHaveCount(2)
+  await page.locator('#nameRows th').last().click()
+  await expect(page.locator('#nameHighlight')).toHaveAttribute('x', '223')
+  await fields.first().fill('Alt2')
+  await expect(page.locator('#applyNames')).toBeDisabled()
+  await fields.last().fill('Alt1')
+  await expect(page.locator('#applyNames')).toBeEnabled()
+  await expect(page.locator('#nameRows th').first()).toHaveText('Alt1')
+  await page.click('#applyNames')
+  const xml = await page.evaluate('checkedXML()')
+  expect(xml).toContain('blockid="Alt2"')
+  expect(xml).toContain('from="Alt1"')
+  expect(xml).toContain('routeids="[Alt2+]-[Alt1-]"')
+  expect(xml).toContain('id="[Alt2+]-[Alt1-]"')
+  expect(await page.evaluate('hardware.dimensions[0].id')).toBe('Alt2')
+  await page.reload()
+  await page.click('#undo')
+  expect(await page.evaluate('hardware.dimensions[0].id')).toBe('Alt1')
+  expect(await page.evaluate('checkedXML()')).toContain('blockid="Alt1"')
+})
+test('names: rules, suggestions, safeguards and automatic placement', async ({ page }) => {
+  await page.click('#openNames')
+  await page.click('#nameRules')
+  await page.check('#namingEnabled')
+  await page.fill('#nameArea', 'HBF')
+  await page.fill('#pattern-bk', '{area}')
+  await expect(page.locator('#saveNames')).toBeDisabled()
+  await page.fill('#pattern-bk', '{area}_{track:03}')
+  await page.click('#saveNames')
+  await page.reload()
+  await page.click('#openNames')
+  await page.click('#suggestNames')
+  await expect(page.locator('#nameRows input').first()).toHaveValue('HBF_001')
+  await page.click('#applyNames')
+  expect(await page.evaluate("place('bk',30,1).id")).toBe('HBF_007')
+  await page.evaluate(() =>
+    load(
+      '<plan><bklist><bk id="B1" x="1" y="1"/><bk id="B2" x="2" y="1" z="3"/></bklist><custom ref="B1"/></plan>',
+      'sample.xml',
+    ),
+  )
+  await page.locator('#nameRows input').fill('B2')
+  await expect(page.locator('#applyNames')).toBeDisabled()
+  await page.locator('#nameRows input').fill('B3')
+  await expect(page.locator('#nameStatus')).toContainText('ref')
+  await expect(page.locator('#applyNames')).toBeDisabled()
+})
+
+test('names: narrow screen keeps the list open and pairs blocks on one row', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1100 })
+  await page.evaluate(() =>
+    load(
+      '<plan><bklist><bk id="B1" x="1" y="1"/><bk id="B2" x="6" y="1"/></bklist></plan>',
+      'sample.xml',
+    ),
+  )
+  await page.click('#openNames')
+  await page.check('#pairNames')
+  await page.click('#suggestNames')
+  const fields = page.locator('#nameRows input')
+  await expect(fields.first()).toHaveValue('SB1-01-A')
+  await expect(fields.last()).toHaveValue('SB1-01-B')
+  await fields.last().click()
+  await expect(fields.last()).toBeFocused()
+  await expect(page.locator('#nameHighlight')).toBeInViewport()
+  await expect(page.locator('#namesPane')).toBeVisible()
+})
+
+test('names: macro events, sensor assignments and language switch', async ({ page }) => {
+  const click = (id) => page.click('#' + id)
+  await click('blank')
+  await click('openNames')
+  await click('nameRules')
+  await page.check('#namingEnabled')
+  await click('saveNames')
+  await click('hardware')
+  await page.fill('#moduleName', 'D')
+  await page.fill('#moduleSize', '4')
+  await click('addModule')
+  await page.click('#hardwareDialog .dismiss')
+  await click('macro')
+  await page.selectOption('#blockModule', 'D')
+  await page.selectOption('#blockSettings [name=mapping]', 'both')
+  await click('previewBlock')
+  await click('apply')
+  expect(await page.evaluate('[...doc.querySelectorAll("fbevent")].map(e=>e.id)')).toEqual([
+    'SB1-01-RM01',
+    'SB1-01-RM03',
+    'SB1-01-RM03',
+    'SB1-01-RM01',
+  ])
+  await click('openNames')
+  await page.selectOption('#nameType', 'fb')
+  await page.locator('#nameRows input').first().fill('Sensor1')
+  await page.selectOption('#language', 'en')
+  await expect(page.locator('#namesPane thead th').last()).toHaveText('New')
+  await click('applyNames')
+  expect(await page.evaluate('hardware.assignments[0].id')).toBe('Sensor1')
+  expect(await page.evaluate('doc.querySelector("fbevent").id')).toBe('Sensor1')
+  await page.selectOption('#language', 'de')
+  await click('undo')
+  expect(await page.evaluate('hardware.assignments[0].id')).toBe('SB1-01-RM01')
+})
+
+test('names: suggestions are live and accepting one row leaves other drafts and XML intact', async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    load(
+      '<plan><bklist><bk id="X" x="1" y="1"/><bk id="Y" x="6" y="1"/><bk id="Z" x="1" y="2"/></bklist></plan>',
+      'sample.xml',
+    ),
+  )
+  const before = await page.evaluate('xml()')
+  await page.click('#openNames')
+  const rows = page.locator('#nameRows tr')
+  const fields = rows.locator('input')
+  await expect(page.locator('#namesPane thead th')).toHaveText(['Alt', 'Vorschlag', 'Neu'])
+  await expect(rows.locator('span')).toHaveText(['SB1-01', 'SB1-02', 'SB1-03'])
+  await expect(page.locator('#applyNames')).toBeDisabled()
+  await fields.first().fill('Eigene-ID')
+  await page.check('#pairNames')
+  await expect(rows.locator('span')).toHaveText(['SB1-01-A', 'SB1-01-B', 'SB1-02'])
+  await rows
+    .nth(1)
+    .getByRole('button', { name: /SB1-01-B/ })
+    .click()
+  await expect(rows.nth(1)).toHaveClass('current')
+  await expect(fields.nth(1)).toHaveValue('SB1-01-B')
+  await expect(fields.last()).toHaveValue('Z')
+  await page.click('#suggestNames')
+  await expect(fields.last()).toHaveValue('SB1-02')
+  await expect(fields.first()).toHaveValue('Eigene-ID')
+  expect(await page.evaluate('xml()')).toBe(before)
+  await page.click('#clearNames')
+  await expect(fields.first()).toHaveValue('X')
+  await expect(page.locator('#applyNames')).toBeDisabled()
+  await rows.first().locator('button').click()
+  await page.click('#applyNames')
+  await expect(rows.locator('th')).toHaveText(['SB1-01-A', 'Y', 'Z'])
+  await page.click('#undo')
+  expect(await page.evaluate('xml()')).toBe(before)
+})

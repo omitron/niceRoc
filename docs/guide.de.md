@@ -1,4 +1,15 @@
-# niceRoc 0.32.0-beta.5
+# niceRoc 0.33.0-beta.2
+
+## Namen und Mehrfachumbenennung
+
+1. **Namen** neben **Hardware** öffnen und die Objektart auswählen. Die Liste zeigt die sichtbaren Objekte der aktiven Ebene von oben nach unten, innerhalb einer Zeile von links nach rechts.
+2. Auf **Alt** oder **Neu** klicken. Der Plan zentriert das Objekt und markiert es orange. Mit Tab zum nächsten Eingabefeld springen.
+3. Die Spalte **Vorschlag** wird automatisch berechnet. Mit dem Pfeil den Vorschlag einer Zeile nach **Neu** kopieren oder das Feld direkt bearbeiten. **Unveränderte füllen** übernimmt Vorschläge für alle Zeilen, in denen **Neu** noch **Alt** entspricht. Bei genau zwei Blöcken pro Rasterzeile kann die A/B-Option beide unter einer Gleisnummer zusammenfassen. Die Zuordnung nach Position vor dem Übernehmen prüfen. **Zurücksetzen** verwirft die Vorschläge und Eingaben der Liste.
+4. **Übernehmen** ändert die angezeigte Liste in einem Schritt. Auch ein Tausch zweier Kennungen ist möglich. Der Editor prüft auf Konflikte über alle Ebenen hinweg und aktualisiert bekannte Verweise wie Blockzuordnungen, Melderereignisse, Weichenbefehle, Fahrstraßen und Hardwarezuordnungen. Erkannte unklare Verweise blockieren die Änderung. Externe Skripte und Freitext bitte separat prüfen. Mit ⌘Z oder Strg+Z die gesamte Änderung rückgängig machen.
+
+Unter **Namen → Namenskonventionen** Bereich und Muster einstellen. Die automatische Vergabe ist anfangs ausgeschaltet. Beim Anlegen von Makros dient der Bereich als änderbares Präfix. Beispiel für zwei Abschnitte auf Gleis 1 mit Bereich SB1 und den Standardmustern sind `SB1-01-A` und `SB1-01-B`. Der erste Melder heißt dann `SB1-01-A-RM01`. Ohne Blockzuordnung wird der Bereich als Ersatz verwendet. Bei Signalvorschlägen leitet der Editor P/M aus der Ausrichtung ab. Die Seite vor dem Übernehmen prüfen.
+
+Regeln im Projektformat `.niceroc` sichern. Die Rocrail-XML enthält nur die vergebenen Kennungen und Verweise. Offene Eingaben vor dem Neuladen übernehmen.
 
 ## Datenschutz im Online-Editor
 
@@ -78,7 +89,9 @@ Die Bibliothek wird lokal im Browser für alle Pläne gespeichert. Für Sicherun
 ## Ebenen & Export
 
 - Rechts neben den Reitern „Ebenen & Export“ öffnen. Die Übersicht zeigt Z-ID, Name und Anzahl sichtbarer Elemente je Ebene. „Weitere“ zählt ausgeblendete oder nicht dargestellte Listeneinträge mit Position oder expliziter Z-ID. Auch Daten ohne Planposition bleiben in der Datei.
-- Namen direkt bearbeiten, mit ↑ und ↓ die Reihenfolge ändern, mit „+ Ebene“ eine freie Z-ID von 0 bis 9 vergeben. Bestehende IDs und Elementzuordnungen bleiben erhalten. × entfernt nur leere Ebenen. Die letzte Ebene bleibt bestehen. Bei doppelten Z-IDs ist die Bearbeitung gesperrt.
+- Namen direkt bearbeiten, mit ↑ und ↓ die Reihenfolge ändern, mit „+ Ebene“ eine freie Z-ID von 0 bis 9 vergeben. Bestehende IDs und Elementzuordnungen bleiben erhalten. Auch **+** neben den Reitern öffnet die Eingabe für eine neue Ebene. Mit „Übernehmen“ wird sie aktiv. Die letzte sichtbare Ebene bleibt bestehen. Bei doppelten Z-IDs ist die Bearbeitung gesperrt.
+- **×** merkt die Ebene zum Löschen vor. „Vormerkung aufheben“ stellt die Zeilen wieder her. „Abbrechen“ verwirft alle Änderungen. Unter **Löschen prüfen** die Ebene, die Anzahl sichtbarer und aller Elemente einschließlich ausgeblendeter Einträge und die verknüpften Änderungen kontrollieren. Die angezeigte Kennung (z. B. `Z 2`) eingeben und „Löschen bestätigen“ wählen.
+- Bei verknüpften Elementen zeigt die Prüfung betroffene Fahrstraßen, Blockzuordnungen, Melderereignisse und Hardwarekanäle. Unbekannte Verweise oder nicht unterstützte Objekte sperren das Löschen. Das angezeigte Objekt und Attribut in den Eigenschaften oder in RocView prüfen. Vor der Bestätigung bleibt der Plan unverändert. Ohne lokale Sicherung unter „Zuletzt & Stände“ bricht der Vorgang ab. Einmal Rückgängig stellt auch die Zuordnungen wieder her. Unverknüpfte Einzelelemente lassen sich weiterhin direkt löschen.
 - „Start“ markiert die gewünschte Startebene. Vorausgewählt ist der angezeigte Reiter. Beim Öffnen einer Datei berücksichtigt niceRoc die Markierung `active`, beim Neuladen des Browsers bleibt die lokale Ansicht erhalten.
 - „Übernehmen“ setzt die XML-Reihenfolge, fortlaufende `tabidx` ab 0 und genau eine aktive Ebene. Cmd-Z macht die Änderungen zusammen rückgängig. „Gesamtplan exportieren“ lädt zusätzlich die komplette Datei herunter. Normales Speichern und Exportieren ohne diesen Schritt behält die bisherigen Ebenendaten bei.
 - **RocView-Import** erstellt eine Zeichnung für „Datei → Ebene importieren“ in einer leeren Testebene. Sie enthält nur sichtbare Gleise, Weichen, Blöcke, Melder, Signale und Texte mit neuen IDs (`NR_…`). Hardware, Ereignisse, Verknüpfungen, Fahrstraßen, Loklisten und Variablen bleiben draußen. Für eine vollständige Sicherung den Gesamtplan verwenden.

@@ -1,3 +1,4 @@
+import { nextName, reserveMetadata, freeTrack } from './naming'
 import { planBlock } from './block'
 import { validateRecipe, type YardSpec } from './library'
 import type { Inventory, Assignment } from './project'
@@ -27,7 +28,9 @@ export function planYard(
     pair = mode === 'pair',
     distance = tracks + 2,
     count = pair ? 2 : 1
-  const ids = new Set([...existing, ...hardware.assignments.map((a) => a.id)])
+  const ids = reserveMetadata(new Set(existing), hardware)
+  const rules = hardware.naming?.enabled ? { ...hardware.naming, area: block.prefix } : undefined
+  let track = 0
   const pieces: Piece[] = []
   const sections: NonNullable<Inventory['sections']> = [],
     dimensions: NonNullable<Inventory['dimensions']> = []
@@ -35,9 +38,11 @@ export function planYard(
   let serial = 0
   function rail(type: Piece['type'], x: number, y: number, r = 0) {
     let id
-    do {
-      id = block.prefix + '-' + (type === 'right' || type === 'left' ? 'SW' : 'T') + ++serial
-    } while (ids.has(id))
+    if (rules) id = nextName(rules, ['right', 'left', 'crossing'].includes(type) ? 'sw' : 'tk', ids)
+    else
+      do {
+        id = block.prefix + '-' + (type === 'right' || type === 'left' ? 'SW' : 'T') + ++serial
+      } while (ids.has(id))
     ids.add(id)
     pieces.push({ type, x, y, r, id })
   }
@@ -54,8 +59,18 @@ export function planYard(
       let x = y + 1
       if (config.direction) rail('dir', x++, y, west ? 0 : 2)
       const repeats = double.includes(bank * tracks + y + 1) ? 2 : 1
+      const split = repeats === 2 && rules?.bk.includes('{section}')
+      if (rules) track = freeTrack(rules, ids, track + 1)
       for (let i = 0; i < repeats; i++) {
-        const proposal = planBlock({ ...block, module: '' }, ids, hardware)
+        if (rules && i && !split) track = freeTrack(rules, ids, track + 1)
+        const proposal = planBlock(
+          { ...block, module: '' },
+          ids,
+          hardware,
+          undefined,
+          track,
+          split ? (i ? 'B' : 'A') : '',
+        )
         sections.push(...proposal.sections)
         dimensions.push(...proposal.dimensions)
         for (const p of proposal.parts) {

@@ -10,7 +10,7 @@
 <button data-tool="select" data-i18n="tool.select"></button><button data-tool="pan" data-i18n="tool.pan"></button><button data-tool="straight" data-i18n="tool.straight"></button><button data-tool="diagonal" data-i18n="tool.diagonal"></button><button data-tool="connect" data-i18n="tool.connect"></button><button data-tool="curve" data-i18n="tool.curve"></button><button data-tool="right" data-i18n="tool.right"></button><button data-tool="left" data-i18n="tool.left"></button><button data-tool="threeway" data-i18n="tool.threeway"></button><button data-tool="fb" data-i18n="tool.fb"></button><button data-tool="bk" data-i18n="tool.bk"></button>
 <button id="undo" class="push" data-msg-aria-label="ui.undo">↶</button><button id="redo" data-msg-aria-label="ui.redo">↷</button>
 <button id="history" data-i18n="history"></button></nav>
-<div id="levelBar"><button id="libraryToggle" aria-expanded="false" aria-controls="libraryPanel"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="2" width="18" height="16" rx="2"/><path d="M7 2V18M3 6H5M3 10H5"/></svg><span data-i18n="library"></span></button><div id="levels" role="group" data-msg-aria-label="action.levels"></div><button id="macro" data-i18n="macro"></button><button id="hardware" data-i18n="hardware"></button><button id="manageLevels" data-i18n="manageLevels"></button></div>
+<div id="levelBar"><button id="libraryToggle" aria-expanded="false" aria-controls="libraryPanel"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="2" width="18" height="16" rx="2"/><path d="M7 2V18M3 6H5M3 10H5"/></svg><span data-i18n="library"></span></button><div id="levels" role="group" data-msg-aria-label="action.levels"></div><button id="newLevel" data-msg-title="action.addLevel" data-msg-aria-label="action.addLevel">+</button><button id="macro" data-i18n="macro"></button><button id="hardware" data-i18n="hardware"></button><button id="openNames" data-i18n="names" data-msg-title="renameMany"></button><button id="manageLevels" data-i18n="manageLevels"></button></div>
 <div id="workArea">
 <div id="workPreview" hidden></div>
 <aside id="workPanel" data-msg-aria-label="workTools" hidden>
@@ -25,12 +25,21 @@
 <option value="top" data-i18n="dockTop"></option>
 <option value="bottom" data-i18n="dockBottom"></option>
 </select></label><button id="workClose" data-msg-aria-label="ui.close">×</button></div>
-<div class="workTabs"><button id="routesTab" data-i18n="routes"></button><button id="checksTab" data-i18n="checks"></button><button id="liveTab" data-i18n="live"></button></div>
+<div class="workTabs"><button id="routesTab" data-i18n="routes"></button><button id="checksTab" data-i18n="checks"></button><button id="namesTab" data-i18n="names"></button><button id="liveTab" data-i18n="live"></button></div>
 <section id="livePane" hidden>
 <p data-i18n="liveInfo"></p>
 <label><span data-i18n="liveUrl"></span><input id="liveUrl" type="url" autocomplete="off" placeholder="http://127.0.0.1:8088"></label>
 <button id="liveConnect" data-i18n="liveStart"></button>
 <p id="liveStatus" role="status"></p><ul id="liveRows"></ul></section>
+<section id="namesPane" hidden>
+<button id="nameRules" data-i18n="nameRules"></button>
+<label><span data-i18n="nameType"></span><select id="nameType"></select></label>
+<label id="pairOption" hidden><input type="checkbox" id="pairNames"> <span data-i18n="pairNames"></span></label>
+<div class="nameActions"><button id="suggestNames" data-msg-title="fillNameHint" data-i18n="nameSuggest"></button><button id="clearNames" data-i18n="nameReset"></button></div>
+<p id="nameStatus" role="status"></p>
+<button id="applyNames" data-i18n="action.apply"></button>
+<table><thead><tr><th data-i18n="nameOld"></th><th data-i18n="nameProposal"></th><th data-i18n="nameNew"></th></tr></thead><tbody id="nameRows"></tbody></table>
+</section>
 <section id="routesPane" hidden>
 <label><span data-i18n="routes"></span><select id="routeList"></select></label>
 <label><span data-i18n="routeFrom"></span><select id="routeFrom"></select></label>
@@ -116,10 +125,22 @@
 <p data-i18n="betaIntro"></p><p data-i18n="betaEdit"></p><p data-i18n="betaSave"></p><p data-i18n="betaMonitor"></p>
 <details><summary><span data-i18n="betaLicense"></span> · GPL-3.0-only</summary><pre id="licenseText"></pre></details>
 </dialog>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle">
+<h2 id="deleteTitle"></h2>
+<p id="deleteScope"></p>
+<details id="deleteNodes"><summary data-i18n="affectedItems"></summary><ul></ul></details>
+<section id="deleteBlocked"><h3 data-i18n="removeBlocked"></h3><p data-i18n="removeHelp"></p><ul></ul></section>
+<section id="deleteCleanup"><h3 data-i18n="removeCleanup"></h3><ul></ul></section>
+<p id="deleteBackup" data-i18n="backupNotice"></p>
+<label id="deletePrompt" data-help-above><span id="deletePhrase"></span><input id="deleteInput" autocomplete="off" spellcheck="false"></label>
+<p id="deleteError" role="alert"></p>
+<div class="row"><button id="deleteCancel" data-i18n="ui.cancel" autofocus></button><button class="push" id="deleteConfirm" data-i18n="removeConfirmed"></button></div>
+</dialog>
 <dialog id="levelDialog" aria-labelledby="levelTitle">
 <h2 id="levelTitle" data-i18n="ui.levels.export"></h2>
 <p id="levelSummary"></p>
 <div id="levelList"></div>
+<div id="pendingLevels" hidden><span></span> <button id="undoLevelRemoval" data-i18n="restoreLevels"></button></div>
 <p data-i18n="ui.start.sets.the.initial.level.in"></p>
 <div id="splitActions"><button id="zipLevels" data-i18n="ui.separate.plans.zip"></button><span data-i18n="ui.rocview.import.copies.visible.symbols.with"></span></div>
 <p id="splitStatus" role="status"></p>
@@ -131,6 +152,16 @@
 <h2 data-i18n="sections"></h2><p data-i18n="sectionHelp"></p>
 <div id="lengthFields" class="setupFields"></div><p role="alert" id="lengthError"></p>
 <button id="applyLengths" class="active" data-i18n="action.apply"></button>
+</dialog>
+<dialog id="nameDialog">
+<form method="dialog"><button class="dismiss" data-msg-aria-label="ui.close">×</button></form>
+<h2 data-i18n="nameRules"></h2>
+<label><input id="namingEnabled" type="checkbox"> <span data-i18n="namingEnabled"></span></label>
+<p data-i18n="nameGuide"></p>
+<label><span data-i18n="nameArea"></span><input id="nameArea" maxlength="48"></label>
+<div id="namePatterns"></div>
+<p id="namesPreview" role="status"></p>
+<div class="nameActions"><button id="resetNames" data-i18n="nameDefaults"></button><button id="saveNames" data-i18n="action.apply"></button></div>
 </dialog>
 <dialog id="timeline"><form method="dialog"><button style="float:right" data-i18n="ui.close"></button></form>
 <h2 data-i18n="ui.history"></h2><p data-i18n="ui.choose.a.version.current.version"></p><div id="steps"></div></dialog>

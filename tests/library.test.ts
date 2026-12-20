@@ -1,3 +1,4 @@
+import { defaults } from '../src/core/naming'
 import { expect, test } from 'vitest'
 import { encodeLibrary, mergeLibrary, saveRecipe, type YardSpec } from '../src/core/library'
 import { planYard } from '../src/core/yard'
@@ -146,4 +147,18 @@ test('fixed ports precede automatic reservations and metadata rejects invalid ra
   expect(validRange(r, modules[0])).toBe(false)
   expect(() => inventory({ ...data, modules: [{ ...modules[0], range: r }] })).toThrow()
   expect(() => inventory({ ...data, dimensions: [{ id: 'X', braking: -1, clearance: 0 }] })).toThrow()
+})
+
+test('yard naming pairs sections and reserves all generated IDs', () => {
+  const naming = { ...defaults, enabled: true }
+  const hardware = inventory({ ...emptyInventory(), naming })
+  const plan = planYard(yard, new Set(['SB-01-B', 'SB-W01']), hardware)
+  const ids = plan.pieces.map((p) => p.id)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(ids).toContain('SB-02-A')
+  expect(ids).toContain('SB-02-B-RM03')
+  expect(ids).toContain('SB-03')
+  expect(ids).toContain('SB-W02')
+  expect(ids).not.toContain('SB-W01')
+  expect(() => inventory({ ...hardware, naming: { ...naming, tk: '{area}' } })).toThrow()
 })

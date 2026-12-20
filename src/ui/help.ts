@@ -41,10 +41,12 @@ export function setupFieldHelp() {
     host.append(hint)
     const box = field.getBoundingClientRect()
     const x = Math.max(6, Math.min(innerWidth - hint.offsetWidth - 6, box.left))
+    // Keep the confirmation text and both deletion actions visible.
+    const above = field.closest('[data-help-above]')
     const y =
-      box.bottom + hint.offsetHeight + 12 < innerHeight
+      !above && box.bottom + hint.offsetHeight + 12 < innerHeight
         ? box.bottom + 6
-        : Math.max(6, box.top - hint.offsetHeight - 6)
+        : Math.max(6, (above?.getBoundingClientRect().top ?? box.top) - hint.offsetHeight - 6)
     hint.style.left = x + 'px'
     hint.style.top = y + 'px'
   }

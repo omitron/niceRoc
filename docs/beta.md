@@ -7,7 +7,7 @@ The ZIP includes the standalone editor, matching sources, build scripts, tests, 
 Place the ZIP and its checksum file in the same folder. On macOS, run the following command before extracting the ZIP.
 
 ```sh
-shasum -a 256 -c niceRoc-0.32.0-beta.5.zip.sha256
+shasum -a 256 -c niceRoc-0.33.0-beta.2.zip.sha256
 ```
 
 The checksum checks the downloaded bytes. Obtain it from a trusted source. See [Contributing](../CONTRIBUTING.md) to rebuild the editor and archive.

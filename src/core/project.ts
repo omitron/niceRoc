@@ -1,3 +1,4 @@
+import { checkNaming, type Naming } from './naming'
 import { validRange, type AddressRange } from './addresses'
 import { storedZip } from '../rocrail/archive'
 import { t } from '../i18n'
@@ -11,6 +12,7 @@ export type Module = {
 }
 export type Assignment = { module: string; channel: number; tag: 'fb' | 'sw' | 'sg'; id: string }
 export type Inventory = {
+  naming?: Naming
   profiles?: Module[]
   dimensions?: { id: string; clearance: number; braking: number }[]
   sections?: { id: string; length: number }[]
@@ -25,6 +27,7 @@ function invalid(): never {
 export function inventory(value: unknown): Inventory {
   const data = value as Inventory
   if (!data || !Array.isArray(data.modules) || !Array.isArray(data.assignments)) invalid()
+  if (data.naming !== undefined) checkNaming(data.naming)
   if (data.profiles !== undefined) {
     if (!Array.isArray(data.profiles)) invalid()
     inventory({ modules: data.profiles, assignments: [] })

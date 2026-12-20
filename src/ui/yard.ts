@@ -36,7 +36,7 @@ export function configureYard(
   const preview = document.getElementById('previewYard') as HTMLButtonElement
   mode.value = saved?.mode ?? 'through'
   count.value = String(saved?.tracks ?? 6)
-  prefix.value = blocks[0].prefix
+  prefix.value = hardware.naming?.enabled ? hardware.naming.area : blocks[0].prefix
   inputs.checked = outputs.checked = false
   const direction = input('yardDirection')
   direction.value = saved?.direction ?? ''
@@ -99,7 +99,7 @@ export function configureYard(
   }
   source.oninput = () => {
     prefs = templateSettings('yardSettings', blocks[+source.value])
-    prefix.value = blocks[+source.value].prefix
+    prefix.value = hardware.naming?.enabled ? hardware.naming.area : blocks[+source.value].prefix
   }
   dialog.oninput = update
   dialog.onchange = update

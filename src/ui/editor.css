@@ -208,7 +208,7 @@ button.active .pieceIcon{background:white;border-radius:5px}
 #workPanel section>button{width:100%;margin-bottom:6px}
 #workPanel section select,#workPanel input:not([type=checkbox]){width:100%;min-height:44px;margin:5px 0 10px;padding:6px;border:1px solid #bfd2dc;border-radius:8px;color:inherit;background:white}
 .workTabs{display:flex;gap:4px;padding:6px;flex-wrap:wrap}
-.workTabs button{flex:1;padding:0 6px;font-size:13px}
+.workTabs button{flex:1 0 auto;padding:0 5px;font-size:12px}
 #workPanel p,#workPanel label{font-size:13px;overflow-wrap:anywhere;line-height:1.5}
 #issues button{font-size:13px}
 #lengthFields label{flex-basis:190px;overflow-wrap:anywhere}
@@ -285,3 +285,42 @@ button.active .pieceIcon{background:white;border-radius:5px}
 #addressPreview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#f1f7f8;border-radius:8px}
 #addressPreview:not(:empty){padding:10px}
 #portCountLabel[hidden]{display:none}
+#newLevel{background:#20394b;color:#8ce5d2;border:none;font-size:23px;flex:0 0 44px}
+#pendingLevels{padding:8px;background:#fff2df;color:#7a3a0c;overflow:auto;overflow-wrap:anywhere;max-height:22vh}
+#pendingLevels button{font-size:13px}
+.deleteLevel:not(:disabled),#deleteBlocked h3,#deleteError{color:#ac322b}
+#deleteDialog{width:min(580px,96vw);max-height:92dvh;overflow:auto;overflow-wrap:anywhere;line-height:1.45}
+#deleteDialog h2,#deleteDialog h3{margin:8px 0}
+#deleteDialog summary{cursor:pointer;color:#087868;min-height:44px}
+#deleteDialog ul{max-height:23dvh;overflow:auto;background:#f3f6f9;padding:8px 8px 8px 26px}
+#deleteInput{display:block;width:100%;margin-top:6px;min-height:44px;font:inherit;border:1px solid #879eac;border-radius:8px;padding:8px}
+#deleteConfirm{background:#ac322b;color:white}
+#deleteDialog .row{padding-inline:0}
+.nameActions{display:flex;gap:6px}
+.nameActions button{flex:1;padding-inline:4px}
+#namesPane table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;text-align:left}
+#workArea.renaming:is([data-dock=left],[data-dock=right],[data-dock=float]) #workPanel{width:min(450px,44vw)}
+#namesPane th{padding:6px;overflow-wrap:anywhere}
+#namesPane th:first-child{width:26%}
+#namesPane th:nth-child(2){width:41%}
+#nameRows th,#nameRows td{cursor:pointer}
+#nameRows td:first-of-type{padding:3px 48px 3px 6px;position:relative;overflow-wrap:anywhere;color:#086c60;font-weight:600}
+#nameRows button{position:absolute;right:2px;top:50%;margin-top:-22px;padding:10px;color:#087868;border:0;background:transparent}
+#nameRows button:enabled:hover{background:#d6f3eb}
+#nameRows button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#namesPane thead{position:sticky;top:45px;z-index:1;background:#20394b;color:white}
+#nameRows tr{scroll-margin-top:76px;border-bottom:1px solid #d6e4ec}
+#nameRows tr.current{background:#ffebc9;box-shadow:inset 3px 0 #e37808}
+#workPanel #nameRows input{margin:3px 0;font-size:13px}
+#nameDialog label{display:flex;align-items:center;gap:8px;font-size:14px}
+#nameDialog input{width:64%;margin:3px 0 3px auto;border:1px solid #bfd2dc;border-radius:8px}
+#nameDialog #namingEnabled{width:20px;margin:0}
+#nameDialog p{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#namesPreview{background:#daf5ed;padding:10px;border-radius:8px}
+#applyNames:enabled,#saveNames:enabled{color:white;background:#087868}
+
+@media(max-width:950px){
+ #workArea.renaming{flex-direction:column}
+ #workArea.renaming:is([data-dock=left],[data-dock=right],[data-dock=float]) #workPanel{width:100%}
+ #workArea.renaming #workPanel{position:static;width:100%;height:46%;order:1}
+}

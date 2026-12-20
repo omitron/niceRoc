@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.33.0-beta.2
+
+- Show automatic suggestions between the old and new IDs. Accept one suggestion with an arrow or fill unchanged rows without overwriting manual edits.
+
+## 0.33.0-beta.1
+
+- Add per-project naming rules for blocks, sensors, turnouts, signals and tracks, including yard sections and detector events.
+- Preview batch renames in an editable list, highlight objects on the plan and update supported XML and hardware references in one undo step.
+
+## 0.32.0-beta.6
+
+- Create levels from the tab bar. Review linked deletions, require a typed level identifier and verify a local recovery copy before removing levels. Undo restores XML and hardware assignments together.
+
 ## 0.32.0-beta.5
 
 - Count page loads on the official GitHub Pages site with GoatCounter. Add a bilingual privacy notice and opt-out. Exclude local copies and honor Do Not Track and Global Privacy Control.

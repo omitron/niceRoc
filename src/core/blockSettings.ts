@@ -99,6 +99,7 @@ export function configureNode(
   length: number,
   values: BlockSettings = {},
   mapping: Mapping = 'links',
+  sensors: string[] = [],
 ) {
   node.setAttribute('len', String(length))
   for (const [key, value] of Object.entries(values)) node.setAttribute(key, value)
@@ -107,7 +108,8 @@ export function configureNode(
     const from = reverse ? 'all-reverse' : 'all'
     for (const action of ['enter', 'in']) {
       const event = node.ownerDocument.createElement('fbevent')
-      event.id = node.id + ((action === 'enter') !== reverse ? '-entry' : '-exit')
+      const entry = (action === 'enter') !== reverse
+      event.id = (entry ? sensors[0] : sensors.at(-1)) ?? node.id + (entry ? '-entry' : '-exit')
       event.setAttribute('action', action)
       event.setAttribute('from', from)
       event.setAttribute('byroute', from)

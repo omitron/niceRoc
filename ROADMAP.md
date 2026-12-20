@@ -1,6 +1,6 @@
 # Roadmap
 
-Versions 0.17 through 0.29 are implemented. The 0.32 beta is ready for local evaluation. Each milestone keeps the offline HTML usable.
+Versions 0.17 through 0.29 are implemented. The 0.33 beta is ready for local evaluation. Each milestone keeps the offline HTML usable.
 
 | Version | Outcome | Acceptance example |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ Versions 0.17 through 0.29 are implemented. The 0.32 beta is ready for local eva
 | 0.30 | Open-source beta | Rebuild the extracted sources and test upgrades, offline help and recovery. |
 | 0.31 | Block designer | Reuse a 30/180/30 split in a yard with directional stop markers and a 20-unit clearance. |
 | 0.32 | Hardware addressing | Inspect channels, preview addresses and undo all changes for one module together. |
+| 0.33 | Project naming conventions | Highlight a row, swap block IDs and undo the batch with references intact. |
 
 ## Yard acceptance scenario
 

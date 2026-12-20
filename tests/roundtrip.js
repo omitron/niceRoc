@@ -20,7 +20,12 @@
  const levelButton=(i,n)=>lines[i].querySelectorAll('button')[n];
  check(tabs[0].value==='2'&&z===2,'Reiterposition und Start');
  $('manageLevels').click();
- check(levelButton(0,3).disabled&&levelButton(1,3).disabled,'Sichtbare und versteckte Elemente schützen');
+ check(!levelButton(0,3).disabled&&!levelButton(1,3).disabled,'Ebenen zur Prüfung vormerken');
+ function confirmLevel(id){
+  check($('deleteDialog').open&&$('deleteConfirm').disabled,'Schutz vor versehentlichem Löschen');
+  $('deleteInput').value='Z '+id;$('deleteInput').dispatchEvent(new Event('input'));
+  $('deleteConfirm').click();
+ }
  $('addLevel').click();$('cancelLevels').click();
  check(xml()===levelOriginal&&!past.length,'Ebenen abbrechen');
  $('manageLevels').click();$('addLevel').click();
@@ -38,7 +43,7 @@
  historyStep(future,past);check(z===1&&xml()===organized,'Ebenen Redo');
  load(organized,'Erneut geöffnet');
  check(z===1&&items.length===0,'Startebene nach Reimport');
- $('manageLevels').click();levelButton(1,3).click();$('applyLevels').click();
+ $('manageLevels').click();levelButton(1,3).click();$('applyLevels').click();confirmLevel(1);
  check(z===2&&items.length===1&&tabs.length===2,'Leere Startebene löschen');
  historyStep(past,future);check(z===1&&xml()===organized,'Löschen zurück');
  load('<plan><zlevel title="A" tabidx="1"/><zlevel title="B" tabidx="1" z="3"/></plan>','Reihenfolge');
@@ -58,7 +63,7 @@
   <foreign> A  B </foreign>
  </plan>`;
  load(pretty,'Formatiert');
- $('manageLevels').click();levelButton(1,3).click();$('applyLevels').click();
+ $('manageLevels').click();levelButton(1,3).click();$('applyLevels').click();confirmLevel(1);
  check(parse(checkedXML()).querySelectorAll('zlevel').length===1,'Formatierter Ebenenexport');
  selected=[items[0]];render();$('remove').click();
  const savedXML=checkedXML(),snapshot=doc.cloneNode(true);
@@ -130,7 +135,7 @@
 
  selected=items.slice();render();
  check(referenced(selected).includes('S'),'Verweisprüfung');
- $('remove').click();check(xml()===initial,'Löschschutz');
+ $('remove').click();check(xml()===initial&&$('deleteDialog').open&&$('deleteConfirm').hidden,'Löschschutz');$('deleteCancel').click();
  $('flipX').click();
  check(stage&&!stage.bad&&xml()===initial,'Vorschau');
  check(attr(stage.nodes[1],'type')==='left'&&angle(stage.nodes[1])===0&&xy(stage.nodes[1])[0]===8,'Spiegeln Weiche');

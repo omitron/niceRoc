@@ -1,4 +1,4 @@
-# niceRoc 0.32.0-beta.5
+# niceRoc 0.33.0-beta.2
 
 **[Try niceRoc online →](https://omitron.github.io/niceRoc/)**
 
@@ -7,6 +7,12 @@ Open the six-track demo in your browser. No installation or sign-in required. Ch
 niceRoc is an independent, offline-capable editor for Rocrail track plans. Draw tracks, move groups, inspect connections and edit individual elements with a mouse or touch. Keep working across reloads, undo a sequence of changes and export all levels or selected levels for testing in RocView.
 
 **[German user guide](docs/guide.de.md)** · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+## Naming objects
+
+Open **Names** and select an object type on the active level. Select a row to locate its object. The **Suggestion** column updates automatically. Use the arrow to copy a suggestion into **New**, or choose **Fill unchanged** to keep your manual edits and fill the remaining rows. Review the list and choose **Apply**. The batch updates supported references across levels and project assignments in one undo step. Resolve ambiguous references before applying. Review external scripts separately.
+
+Under **Naming conventions**, enable automatic IDs for new objects and macros. The area code and patterns travel with the `.niceroc` project. Plain XML contains the resulting IDs. Automatic naming starts disabled.
 
 ## Privacy
 
@@ -32,6 +38,12 @@ The beta is for offline planning and virtual testing. [Beta notes](docs/beta.md)
 
 Choose **DE** or **EN** in the header. German is the default. The browser remembers your choice. For a tablet on a trusted private network, run `python3 serve.py` from the project directory and open the printed LAN address. Plans stay on the device. Stop the server with Ctrl+C.
 
+## Manage levels and review deletions
+
+Click **+** by the tabs, name the new level and choose **Apply**. Under **Levels & export**, **×** marks a level for deletion. **Undo marking** or **Cancel** leaves the plan untouched. Keep at least one visible level. Select **Review deletion**, check the visible and total counts (including hidden objects), type the displayed identifier such as `Z 2` and confirm.
+
+Deleting linked items also shows affected routes, links and hardware channels. Unknown references or unsupported objects block deletion. Review the listed object and attribute in Properties or RocView. Unlinked elements still delete directly. Reviewed deletions require a local recovery copy under **Recent & backups** and can be undone in one step. Keep an independent project backup as browser storage is limited.
+
 ## Place a turnout on a diagonal
 
 Choose **Left turnout** or **Right turnout** and point at a track cell. Hover with the mouse or press and drag on touch to preview. Click or release to place. On a diagonal, the selected turnout uses its diverging path to preserve the track. **R** or **↻** switches to the other branch, which requires the opposite turnout hand on curves. On straight track it keeps the hand and flips the orientation when both fit. Reselect the tool to reset. Undo restores the previous piece.
@@ -46,7 +58,7 @@ Hover, focus or tap an input for help. Double-click a block to edit operation, w
 
 ## Build a yard with block templates
 
-1. Select **New**. Optionally open **Hardware**, add a sensor input module and specify the channel count. Each module has a unique name. Outputs can be assigned manually to turnouts or signals. Each target and each channel can have one assignment. Unassign before deleting a module or an assigned element.
+1. Select **New**. Optionally open **Hardware**, add a sensor input module and specify the channel count. Each module has a unique name. Outputs can be assigned manually to turnouts or signals. Each target and each channel can have one assignment. Unassign all channels before deleting a module. Deleting an assigned element offers to release its channel.
 2. Select **+ Block template** or tap an empty cell in Select mode and choose **Block template**. Choose an ID prefix, the physical length in your plan's units and a drawing width of 7–64 cells.
 3. Choose entry, main and exit sensors independently. Select an input module to reserve the first available channels in order. The preview lists the proposed assignments. A full module cannot accept another sensor.
 4. Choose **Preview placement**. Drag, tap a destination, rotate or mirror. Red indicates an invalid footprint. Confirm with ✓ or cancel with ×. Undo reverses the whole placement and its assignments.
