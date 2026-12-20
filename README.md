@@ -19,18 +19,18 @@ The beta is for offline planning and virtual testing. [Beta notes](docs/beta.md)
 ## Try it
 
 1. Open the downloaded [index.html](index.html) directly in a modern browser. It includes the editor, symbols, help labels and license. No installation or internet connection is needed.
-2. Start with the fictional six-track yard. Choose **Gleis / L** and drag on empty squares. Turn a corner while dragging to draw an L. Choose **Diagonal** and drag between cells for a 45° run. **Kurve** snaps to neighboring track ends. Rotate to set the orientation manually and reselect **Kurve** to resume snapping. Use **Auswahl** to select a group or double-click an element to edit it.
-3. Choose **Öffnen** to load a UTF-8 copy of a Rocrail `plan.xml`. Keep your original and an independent backup. Browser storage can be cleared or unavailable.
-4. Save with Cmd/Ctrl+S. Depending on the browser, choose a separate output file or check your downloads. **Ebenen & Export** offers per-level exports. Keep the complete XML for further editing.
+2. Start with the fictional six-track yard. Choose **Track / L** and drag on empty squares. Turn a corner while dragging to draw an L. Choose **Diagonal** and drag between cells for a 45° run. **Curve** snaps to neighboring track ends. Rotate to set the orientation manually and reselect **Curve** to resume snapping. Use **Select** to select a group or double-click an element to edit it.
+3. Choose **Open** to load a UTF-8 copy of a Rocrail `plan.xml`. Keep your original and an independent backup. Browser storage can be cleared or unavailable.
+4. Save with Cmd/Ctrl+S. Depending on the browser, choose a separate output file or check your downloads. **Levels & export** offers per-level exports. Keep the complete XML for further editing.
 5. Check the exported copy in a separate Rocrail workspace with a virtual command station. Never overwrite an active layout.
 
 Choose **DE** or **EN** in the header. German is the default. The browser remembers your choice. For a tablet on a trusted private network, run `python3 serve.py` from the project directory and open the printed LAN address. Plans stay on the device. Stop the server with Ctrl+C.
 
 ## Place a turnout on a diagonal
 
-Choose **Weiche L** or **Weiche R** and point at a track cell. Hover with the mouse or press and drag on touch to preview. Click or release to place. On a diagonal, the selected turnout uses its diverging path to preserve the track. **R** or **↻** switches to the other branch, which requires the opposite turnout hand on curves. On straight track it keeps the hand and flips the orientation when both fit. Reselect the tool to reset. Undo restores the previous piece.
+Choose **Left turnout** or **Right turnout** and point at a track cell. Hover with the mouse or press and drag on touch to preview. Click or release to place. On a diagonal, the selected turnout uses its diverging path to preserve the track. **R** or **↻** switches to the other branch, which requires the opposite turnout hand on curves. On straight track it keeps the hand and flips the orientation when both fit. Reselect the tool to reset. Undo restores the previous piece.
 
-For a diagonal descending from upper left to lower right, choose **Weiche L**, point at the right-facing turnout and press **R twice** until the preview shows **↓**. Click the original turnout. The switch moves onto the neighboring curve and the previous cell becomes a curve. Its ID and address stay with the switch. On touch, use **↻** twice before tapping. The two neighboring options require a free branch and an unprotected curve. Disconnect any track already attached to the extra leg before moving the turnout.
+For a diagonal descending from upper left to lower right, choose **Left turnout**, point at the right-facing turnout and press **R twice** until the preview shows **↓**. Click the original turnout. The switch moves onto the neighboring curve and the previous cell becomes a curve. Its ID and address stay with the switch. On touch, use **↻** twice before tapping. The two neighboring options require a free branch and an unprotected curve. Disconnect any track already attached to the extra leg before moving the turnout.
 
 To repair a wrongly oriented turnout between two connected neighbors, choose the correct turnout hand and tap the turnout in place. Check existing routes after editing a plan. The route generator calculates commands when you create a route. Existing route definitions are left alone.
 
