@@ -34,7 +34,13 @@ export function setupFieldHelp() {
   function show(field: Control) {
     hide()
     const text = field.getAttribute('aria-description')
-    if (!text || !field.isConnected || !field.getClientRects().length) return
+    if (
+      field.closest('#commandDialog') ||
+      !text ||
+      !field.isConnected ||
+      !field.getClientRects().length
+    )
+      return
     active = field
     const host = field.closest('dialog') ?? document.body
     hint.textContent = text

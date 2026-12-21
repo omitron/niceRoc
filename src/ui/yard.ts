@@ -11,6 +11,7 @@ export function configureYard(
   hardware: Inventory,
   library: LibraryPanel,
   accept: (yard: ReturnType<typeof planYard>) => void,
+  draw: (yard: ReturnType<typeof planYard>) => string,
   saved?: YardSpec,
   name = '',
 ) {
@@ -40,6 +41,10 @@ export function configureYard(
   inputs.checked = outputs.checked = false
   const direction = input('yardDirection')
   direction.value = saved?.direction ?? ''
+  const padding = input('yardPadding')
+  padding.value = String(saved?.padding ?? 0)
+  const diagram = document.getElementById('assemblyPreview')!
+  const special = () => mode.value === 'loop' || mode.value === 'shed'
   const rowCount = () => count.valueAsNumber * (mode.value === 'pair' ? 2 : 1)
   const rows = Array.from({ length: 24 }, (_, i) => {
     const box = document.createElement('input'),
@@ -54,9 +59,11 @@ export function configureYard(
   describeFields(doubles)
   let prefs = templateSettings('yardSettings', blocks[0])
   function recipe(): YardSpec {
-    const tracks = count.valueAsNumber
+    const tracks = mode.value === 'loop' ? 2 : count.valueAsNumber
     const double = rows.flatMap((row, i) =>
-      i < rowCount() && row.querySelector('input')!.checked ? [i + 1] : [],
+      i < (mode.value === 'loop' ? 2 : rowCount()) && row.querySelector('input')!.checked
+        ? [i + 1]
+        : [],
     )
     return {
       kind: 'yard',
@@ -72,19 +79,28 @@ export function configureYard(
       },
       tracks,
       double,
-      ...(direction.value ? { direction: direction.value as 'east' | 'west' } : {}),
+      padding: padding.valueAsNumber,
+      ...(!special() && direction.value ? { direction: direction.value as 'east' | 'west' } : {}),
       mode: mode.value as YardSpec['mode'],
     }
   }
   function update() {
+    const hint = document.getElementById('assemblyHint')!
+    hint.hidden = !special()
+    hint.textContent = t(mode.value === 'loop' ? 'macro.loopHint' : 'macro.shedHint')
+    direction.parentElement!.hidden = special()
+    count.parentElement!.hidden = mode.value === 'loop'
+    diagram.replaceChildren()
     input('pairHelp').hidden = mode.value !== 'pair'
-    rows.forEach((row, i) => (row.hidden = i >= rowCount()))
+    rows.forEach((row, i) => (row.hidden = i >= (mode.value === 'loop' ? 2 : rowCount())))
     const details = document.getElementById('yardAssignments')!
     const lines = document.getElementById('yardLines')!
     details.hidden = true
     try {
       const yard = planYard(recipe(), ids, hardware, inputs.checked, outputs.checked)
       const { blocks, sensors, switches, span, height } = yard
+      diagram.setAttribute('viewBox', [-5, -5, span * 32 + 10, height * 32 + 10].join(' '))
+      diagram.innerHTML = draw(yard)
       summary.textContent = t('yardStats', { blocks, sensors, switches, span, height })
       lines.textContent = yard.assignments
         .map((a) => a.id + ' → ' + a.module + ' · ' + a.channel)

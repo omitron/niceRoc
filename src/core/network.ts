@@ -1,3 +1,5 @@
+import { isRoundTable,tableEdges } from './turntable'
+import { isLevelCrossing } from './objects'
 import { angle, attr, rect, pieceFor, type TrackPiece } from './geometry'
 export type Port = [number, number, number]
 export type Network = ReturnType<typeof railNetwork>
@@ -9,13 +11,31 @@ export const vectors = [
   [0, 1],
 ]
 
+export function isConnector(e: Element) {
+  return (
+    e.tagName === 'tk' &&
+    ['connector', 'concurveleft', 'concurveright'].includes(attr(e, 'type') || '')
+  )
+}
+
+export function connectorPairs(nodes: Element[]) {
+  const groups = new Map<number, Element[]>()
+  for (const node of nodes.filter(isConnector)) {
+    const n = Number(attr(node, 'tknr'))
+    if (!groups.has(n)) groups.set(n, [])
+    groups.get(n)!.push(node)
+  }
+  return groups
+}
+
 export function ports(e: Element): Port[] {
   const [x, y, w, h] = rect(e),
     k = e.tagName,
     t = attr(e, 'type') ?? '',
     r = angle(e)
-  if (k === 'tx' || !editable(e)) return []
-  if (k === 'tk' && ['buffer', 'connector', 'curve'].includes(t)) {
+  if(isRoundTable(e))return tableEdges(e).map(e=>e.port)
+  if (k === 'co' || k === 'dec' || k === 'tx' || k === 'tt' || !editable(e)) return []
+  if (k === 'tk' && (isConnector(e) || ['buffer', 'curve'].includes(t))) {
     return (t === 'curve' ? trackEnds(t, r) : [(4 - r) % 4]).map((d) => [x, y, d])
   }
   const ends: Port[] =
@@ -35,7 +55,7 @@ export function ports(e: Element): Port[] {
       const down = attr(e, 'dir') === 'true'
       if (r % 2) ends.push([x, y + (down ? h - 1 : 0), 0], [x, y + (down ? 0 : h - 1), 2])
       else ends.push([x + (down ? 0 : w - 1), y, 1], [x + (down ? w - 1 : 0), y, 3])
-    } else if (t !== 'accessory' || attr(e, 'accnr') !== '10') return []
+    } else if (!isLevelCrossing(e)) return []
   } else if (k === 'tk' && t && !['straight', 'dir'].includes(t)) return []
   return ends
 }
@@ -50,7 +70,11 @@ export function railNetwork(nodes: Element[]) {
       cells.add(port.slice(0, 2).join())
       ends.push(port)
     }
-    if (node.tagName === 'bk') {
+    if(isRoundTable(node)){
+      const [x,y,n]=rect(node)
+      for(let i=0;i<n;i++)for(let j=0;j<n;j++)cells.add([x+i,y+j].join())
+    }
+    if (node.tagName === 'bk' || node.tagName === 'sb') {
       const [x, y, w, h] = rect(node)
       for (let i = 1; i < Math.max(w, h) - 1; i++)
         cells.add([x + (w > 1 ? i : 0), y + (h > 1 ? i : 0)].join())
@@ -75,7 +99,7 @@ export function stepFrom([x, y, d]: Port) {
   return [x + dx, y + dy]
 }
 export function editable(e: Element) {
-  return ['tk', 'sw', 'fb', 'bk', 'sg', 'tx'].includes(e.tagName)
+  return ['tk', 'sw', 'fb', 'bk', 'sg', 'tx', 'sb', 'tt', 'co', 'dec'].includes(e.tagName)
 }
 
 export function trackEnds(type: string, r: number) {

@@ -1,4 +1,4 @@
-# Testing niceRoc 0.30 beta
+# Testing niceRoc 0.50 beta
 
 The ZIP includes the standalone editor, matching sources, build scripts, tests, translations, documentation and GPL-3.0-only license. Node and Python are optional for editing plans. The editor uses inline SVG symbols, system fonts and browser APIs. No Rocrail binary, theme or user layout is included.
 
@@ -7,10 +7,17 @@ The ZIP includes the standalone editor, matching sources, build scripts, tests, 
 Place the ZIP and its checksum file in the same folder. On macOS, run the following command before extracting the ZIP.
 
 ```sh
-shasum -a 256 -c niceRoc-0.33.0-beta.2.zip.sha256
+shasum -a 256 -c niceRoc-0.52.0-beta.1.zip.sha256
 ```
 
 The checksum checks the downloaded bytes. Obtain it from a trusted source. See [Contributing](../CONTRIBUTING.md) to rebuild the editor and archive.
+
+## Specific checks for 0.50
+
+- Try a block series, verify address collisions and undo the entire proposal.
+- Paste a table range, sort, filter and reopen a copy of the exported XML. Check the original extension fields in the XML report.
+- Compare direct routes with previews across a double slip. The preview must not enable automatic route creation.
+- Preview a reversing loop and roundhouse, save a selected arrangement and test it in a new plan.
 
 ## Test a copy
 

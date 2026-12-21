@@ -520,11 +520,13 @@
   historyStep(past,future);check(items.length===9&&tool==='straight','Nur letzter Zug zurück');
   window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
   check(tool==='select','Zeichnen beenden');
+  const specialTypes={outputButton:{toggleswitch:'false',showid:'true'},outputToggle:{toggleswitch:'true',showid:'true'},decoderSymbol:{show:'true'},levelCrossing:{type:'accessory',accnr:'10'},blockState:{type:'light',signal:'blockstate'},sensorBlock:{embeddedfb:'true'},statusBlock:{embeddedstate:'true'},combinedBlock:{embeddedfb:'true',embeddedstate:'true'},virtualBlock:{virtual:'true'},stagingBlock:{},turntable:{traverser:'false'},traverser:{traverser:'true'},building:{type:'accessory',accnr:'51'}}
   for(const [tag,variant] of replacements){
    load(empty,'Werkzeuge');tap(1,1,2500);
    $('pieceList').querySelector('[data-piece="'+(variant||tag)+'"]').click();
    tap(1,1,2600);tap(6,1,2700);
-   check(items.length===2&&items.every(e=>e.tagName===tag&&(!variant||attr(e,'type')===variant)),'Mehrfach setzen '+(variant||tag));
+   const expected=specialTypes[variant]??(variant?{type:variant}:{})
+   check(items.length===2&&items.every(e=>e.tagName===tag&&Object.entries(expected).every(([key,v])=>attr(e,key)===v)&&(!specialTypes[variant]||attr(e,'type')!==variant)),'Mehrfach setzen '+(variant||tag));
    if(variant==='crossing'){tap(2,1,2800);check(items.length===2,'Kreuzung belegt zwei Felder')}
    if(tag==='tx')check(attr(items[0],'text')==='Text','Textvorgabe');
   }

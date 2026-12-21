@@ -99,7 +99,7 @@ export function showInventory(
     const query =
       kind === 'input'
         ? 'plan > fblist > fb'
-        : 'plan > swlist > sw:not([type="crossing"]), plan > sglist > sg'
+        : 'plan > swlist > sw:not([type="crossing"]), plan > sglist > sg, plan > colist > co'
     for (const el of plan.querySelectorAll(query)) {
       const id = el.getAttribute('id'),
         tag = el.tagName as Assignment['tag']

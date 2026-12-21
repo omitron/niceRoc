@@ -5,13 +5,24 @@ import type { Inventory, Assignment } from './project'
 import { t } from '../i18n'
 
 type Piece = {
-  type: 'left' | 'crossing' | 'dir' | 'right' | 'straight' | 'curve' | 'buffer' | 'fb' | 'bk'
+  type:
+    | 'left'
+    | 'crossing'
+    | 'dir'
+    | 'right'
+    | 'straight'
+    | 'curve'
+    | 'buffer'
+    | 'fb'
+    | 'bk'
+    | 'turntable'
   id: string
   x: number
   y: number
   r: number
   block?: string
   length?: number
+  tableSize?: number
 }
 
 export function planYard(
@@ -24,6 +35,9 @@ export function planYard(
   const config = validateRecipe(spec)
   if (config.kind !== 'yard') throw Error(t('yardInvalid'))
   const { block, tracks, double, mode } = config
+  const shed = mode === 'shed',
+    loop = mode === 'loop',
+    tableSize = tracks % 2 ? tracks : tracks + 1
   const through = mode !== 'stub',
     pair = mode === 'pair',
     distance = tracks + 2,
@@ -34,7 +48,8 @@ export function planYard(
   const pieces: Piece[] = []
   const sections: NonNullable<Inventory['sections']> = [],
     dimensions: NonNullable<Inventory['dimensions']> = []
-  const width = block.span * (double.length ? 2 : 1) + (config.direction ? 1 : 0)
+  const width =
+    (config.padding ?? 0) + block.span * (double.length ? 2 : 1) + (config.direction ? 1 : 0)
   let serial = 0
   function rail(type: Piece['type'], x: number, y: number, r = 0) {
     let id
@@ -46,19 +61,37 @@ export function planYard(
     ids.add(id)
     pieces.push({ type, x, y, r, id })
   }
+  if (shed) {
+    let id = block.prefix + '-TT'
+    while (ids.has(id)) id = block.prefix + '-TT' + ++serial
+    ids.add(id)
+    pieces.push({ id, type: 'turntable', tableSize, x: 1, y: 0, r: 0 })
+    rail('straight', 0, Math.floor(tableSize / 2))
+  }
   // Each turnout feeds a curve on the next row. Offset the two ladders by
   // one cell per track so their diagonal branches meet at the cell edges.
   for (let bank = 0; bank < count; bank++) {
     const start = pieces.length
     const west =
       config.direction && (bank === 0 ? config.direction === 'west' : config.direction === 'east')
-    for (let y = 0; y < tracks; y++) {
-      const end = y + width + 1
-      if (y > 0) rail('curve', y - 1, y, 2)
-      rail(y < tracks - 1 ? 'right' : 'straight', y, y)
-      let x = y + 1
+    for (let row = 0; row < tracks; row++) {
+      // Even-sized fans leave the centre line free opposite the approach.
+      const offset = shed && tracks % 2 === 0 && row >= tracks / 2 ? 1 : 0
+      const y = loop ? row * 2 : row + offset
+      let x = shed ? tableSize + 1 : loop ? 1 : y + 1
+      const end = x + width
+      if (loop) {
+        rail(row ? 'curve' : 'right', 0, y, row ? 2 : 0)
+        if (!row) {
+          rail('straight', 0, 1, 1)
+          rail('straight', end, 1, 1)
+        }
+      } else if (!shed) {
+        if (y > 0) rail('curve', y - 1, y, 2)
+        rail(y < tracks - 1 ? 'right' : 'straight', y, y)
+      }
       if (config.direction) rail('dir', x++, y, west ? 0 : 2)
-      const repeats = double.includes(bank * tracks + y + 1) ? 2 : 1
+      const repeats = double.includes(bank * tracks + row + 1) ? 2 : 1
       const split = repeats === 2 && rules?.bk.includes('{section}')
       if (rules) track = freeTrack(rules, ids, track + 1)
       for (let i = 0; i < repeats; i++) {
@@ -87,7 +120,9 @@ export function planYard(
         x += block.span
       }
       while (x < end) rail('straight', x++, y)
-      if (through) {
+      if (loop) rail('curve', end, y, row ? 3 : 0)
+      else if (shed) rail('buffer', end, y)
+      else if (through) {
         rail(y ? 'right' : 'straight', end, y, 2)
         if (y < tracks - 1) rail('curve', end + 1, y)
       } else rail('buffer', end, y)
@@ -155,8 +190,8 @@ export function planYard(
     settings: block.settings,
     mapping: block.mapping,
     assignments,
-    span: width + tracks + 1 + (pair ? 6 : 0),
-    height: tracks + (pair ? distance : 0),
+    span: loop ? width + 2 : shed ? tableSize + width + 2 : width + tracks + 1 + (pair ? 6 : 0),
+    height: loop ? 3 : shed ? tableSize : tracks + (pair ? distance : 0),
     sensors: sensors.length,
     switches: switches.length,
     blocks: tracks * count + double.length,

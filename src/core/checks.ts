@@ -18,8 +18,10 @@ export function projectChecks(
       sensors.filter((s) => block.id && s.getAttribute('blockid') === block.id).map((s) => s.id),
     )
     for (const event of events) if (event.id) ids.add(event.id)
-    if (!ids.size) issue(block, t('noSensor'), true)
-    else if (!events.length) issue(block, t('noEvents'), true)
+    if (block.getAttribute('embeddedfb') !== 'true' && block.getAttribute('virtual') !== 'true') {
+      if (!ids.size) issue(block, t('noSensor'), true)
+      else if (!events.length) issue(block, t('noEvents'), true)
+    }
     const length = Number(block.getAttribute('len'))
     const sum = [...ids].reduce((n, id) => n + (lengths.get(id) ?? 0), 0)
     const complete = [...ids].every((id) => lengths.has(id))
@@ -30,7 +32,7 @@ export function projectChecks(
   }
   for (const s of lengths.keys())
     if (!sensors.some((n) => n.id === s)) issue(doc.documentElement, t('ui.missing.sensor') + s)
-  const devices = [...sensors, ...nodes('sw'), ...nodes('sg')]
+  const devices = [...sensors, ...nodes('sw'), ...nodes('sg'), ...nodes('co')]
   const assigned = new Set(hardware.assignments.map((a) => a.tag + ':' + a.id))
   for (const a of hardware.assignments) {
     if (devices.filter((d) => d.id === a.id && d.tagName === a.tag).length !== 1)
@@ -52,11 +54,12 @@ export function projectChecks(
       else issue(d, t('unassignedDevice', { kind: t(kind) }))
     }
   }
-  const switches = nodes('sw')
+  const switches = nodes('sw'),
+    routeBlocks = [...blocks, ...nodes('sb')]
   for (const route of nodes('st')) {
     for (const key of ['bka', 'bkb']) {
       const id = route.getAttribute(key)
-      if (id && !blocks.some((b) => b.id === id)) issue(route, t('missingRouteRef', { id }))
+      if (id && !routeBlocks.some((b) => b.id === id)) issue(route, t('missingRouteRef', { id }))
     }
     for (const cmd of route.querySelectorAll('swcmd')) {
       if (
@@ -67,7 +70,7 @@ export function projectChecks(
     }
   }
   const placed = [...drawn]
-    .filter((e) => ['tk', 'bk', 'fb', 'sw', 'sg'].includes(e.tagName))
+    .filter((e) => ['tk', 'bk', 'fb', 'sw', 'sg', 'co', 'dec'].includes(e.tagName))
     .map((e) => ({ e, box: rect(e), z: Number(e.getAttribute('z')) }))
     .sort((a, b) => a.box[0] - b.box[0])
   const clashes = new Set<Element>()

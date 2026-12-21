@@ -15,7 +15,7 @@ export const blockGroups = {
   },
   dwell: {
     wait: flag,
-    waitmode: ['none', 'fixed', 'random', 'loc'],
+    waitmode: ['none', 'fixed', 'random', 'loc', 'stop'],
     waittime: 2147483647,
     minwaittime: 2147483647,
     maxwaittime: 2147483647,

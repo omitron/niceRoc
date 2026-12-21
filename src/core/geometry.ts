@@ -1,3 +1,4 @@
+import { equipmentSize } from './objects'
 export type Point = [number, number]
 export type Box = [number, number, number, number]
 export type TrackPiece = ['straight' | 'curve', number, number, number]
@@ -8,6 +9,8 @@ export function angle(e: Element) {
   return Math.max(0, dirs.indexOf(attr(e, 'ori') ?? ''))
 }
 export function size(e: Element, r = angle(e)): Point {
+  const equipment = equipmentSize(e, r)
+  if (equipment) return equipment
   if (e.tagName === 'tx') {
     const span = (k: string) => Math.max(1, parseInt(attr(e, k) ?? '', 10) || 1)
     return [span('cx'), span('cy')]
@@ -16,7 +19,13 @@ export function size(e: Element, r = angle(e)): Point {
     e.tagName === 'sw' &&
     ['crossing', 'dcrossing'].includes(attr(e, 'type') ?? '') &&
     attr(e, 'rectcrossing') !== 'true'
-  const n = crossing ? 2 : e.tagName === 'bk' ? (attr(e, 'smallsymbol') === 'true' ? 2 : 4) : 1
+  const n = crossing
+    ? 2
+    : ['bk', 'sb'].includes(e.tagName)
+      ? attr(e, 'smallsymbol') === 'true'
+        ? 2
+        : 4
+      : 1
   return r % 2 ? [1, n] : [n, 1]
 }
 export function rect(e: Element, dx = 0, dy = 0, r = angle(e)): Box {

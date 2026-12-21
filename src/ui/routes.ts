@@ -1,5 +1,6 @@
-import { findRoute, routeNode } from '../core/routes'
+import { sameRoute, routeIndex, routeNode } from '../core/routes'
 import { rect } from '../core/geometry'
+import { button, section, el } from './objectControls'
 import { t } from '../i18n'
 
 const select = (key: string) => document.querySelector<HTMLSelectElement>('#' + key)!
@@ -19,6 +20,8 @@ export function routePanel(
   draw: () => void,
   edit: (fn: () => void) => void,
   locked: (node: Element) => boolean,
+  visible: Element[],
+  locate: (e: Element) => void,
 ) {
   const from = select('routeFrom'),
     to = select('routeTo'),
@@ -26,7 +29,9 @@ export function routePanel(
   const save = document.querySelector<HTMLButtonElement>('#saveRoute')!,
     remove = document.querySelector<HTMLButtonElement>('#deleteRoute')!,
     status = document.getElementById('routeStatus')!
-  const blocks = items.filter((e) => e.tagName === 'bk' && e.id)
+  const variant = select('routeVariant')
+  variant.onchange = draw
+  const blocks = items.filter((e) => ['bk', 'sb'].includes(e.tagName) && e.id)
   const routes = [...doc.querySelectorAll('plan > stlist > st')]
   function fill(field: HTMLSelectElement, nodes: Element[]) {
     const value = current === doc ? field.value : ''
@@ -44,16 +49,19 @@ export function routePanel(
   }
   current = doc
   list.onchange = () => {
+    variant.value = ''
     const st = list.value ? routes.find((s) => s.id === list.value) : undefined
     from.value = st?.getAttribute('bka') ?? ''
     to.value = st?.getAttribute('bkb') ?? ''
     draw()
   }
   from.onchange = to.onchange = () => {
+    variant.value = ''
     list.value = ''
     draw()
   }
   document.getElementById('reverseRoute')!.onclick = () => {
+    variant.value = ''
     const a = from.value
     from.value = to.value
     to.value = a
@@ -62,32 +70,143 @@ export function routePanel(
   }
   const old = selectedRoute
   remove.disabled =
-    !old || !from.value || !to.value || routes.filter((r) => r.id === old.id).length !== 1 || locked(old)
+    !old ||
+    !visible.some((e) => blocks.includes(e) && [from.value, to.value].includes(e.id)) ||
+    !from.value ||
+    !to.value ||
+    routes.filter((r) => r.id === old.id).length !== 1 ||
+    locked(old)
   remove.onclick = () => {
     if (old && !locked(old)) edit(() => old.remove())
   }
   const a = blocks.find((b) => b.id === from.value),
     b = blocks.find((b) => b.id === to.value)
-  const route = a && b && findRoute(items, a, b)
+  const search = a && b ? routeIndex(items)(a, b) : { routes: [], stops: [], truncated: false }
+  const trace = document.getElementById('routeTrace')!
+  trace.replaceChildren()
+  const possible =
+    a && b && (!search.routes.length || (old && !search.routes.some((r) => sameRoute(old, r))))
+      ? routeIndex(items, true)(a, b).routes.filter((r) =>
+          r.path.some(
+            (e) =>
+              e.tagName === 'co' || e.tagName === 'tt' || e.getAttribute('type') === 'dcrossing',
+          ),
+        )
+      : []
+  const choices = [...search.routes, ...possible]
+  const index = variant.value
+  variant.replaceChildren(
+    ...choices.map(
+      (r, i) =>
+        new Option(
+          (r.start ? '+' : '−') +
+            ' → ' +
+            (r.end ? '+' : '−') +
+            ' · ' +
+            (i + 1) +
+            ' · ' +
+            r.commands.map((c) => c.id).join(', ') +
+            (possible.includes(r) ? ' · ' + t('path.checkOnly') : ''),
+          String(i),
+        ),
+    ),
+  )
+  const match = old && choices.findIndex((r) => sameRoute(old, r))
+  if (index && choices[+index]) variant.value = index
+  else if (match !== undefined && match >= 0) variant.value = String(match)
+  variant.disabled = choices.length < 2
+  const route = search.routes[+variant.value]
   save.disabled = true
   save.textContent = t(old ? 'routeUpdate' : 'routeAdd')
   status.textContent =
     old && !route ? t('routeUnavailable') : a && b ? t('routeMissing') : t('routePick')
-  if (!route) return ''
+  const manual = old
+    ? visible.filter(
+        (e) =>
+          (['bk', 'sb'].includes(e.tagName) && [from.value, to.value].includes(e.id)) ||
+          [...old.children].some(
+            (c) =>
+              c.tagName === 'swcmd' &&
+              e.tagName === (c.getAttribute('type') || 'sw') &&
+              e.id === c.id,
+          ),
+      )
+    : []
+  const path = choices[+variant.value]?.path
+  if (path) {
+    const steps = section(trace, t('path.steps'))
+    for (const node of path)
+      button(steps, 'Z' + (node.getAttribute('z') || 0) + ' · ' + node.id, () => locate(node))
+  }
+  if (!route) {
+    if (search.truncated) status.textContent += '\n' + t('routeSearchStop')
+    if (search.stops.length) {
+      const trouble = section(trace, t('path.stops'), !path)
+      for (const { node, reason, at } of search.stops) {
+        const label = t(('path.' + reason) as Parameters<typeof t>[0])
+        button(
+          trouble,
+          label +
+            ' · ' +
+            node.id +
+            ' · Z' +
+            (node.getAttribute('z') || 0) +
+            ' (' +
+            at.join(', ') +
+            ')',
+          () => locate(node),
+        )
+      }
+    }
+    if (path) {
+      status.textContent =
+        t('path.check') +
+        '\n' +
+        path
+          .filter(
+            (e) =>
+              e.tagName === 'co' || e.tagName === 'tt' || e.getAttribute('type') === 'dcrossing',
+          )
+          .map((e) => e.id)
+          .join(', ')
+      return marks(
+        path.filter((e) => visible.includes(e)),
+        true,
+      )
+    }
+    if (manual.length) status.textContent += '\n' + t('obj.manualNote')
+    return marks(manual, true)
+  }
   const st = routeNode(doc, route)
   status.textContent = [st.id, ...route.commands.map((c) => c.id + ' · ' + c.cmd)].join('\n')
+  if (search.truncated) status.textContent += '\n' + t('routeSearchStop')
+  if (old && !sameRoute(old, route)) {
+    status.textContent += '\n' + t('obj.pathWarn')
+    const expected = route.commands.map((c) => c.id + ' · ' + c.cmd)
+    const actual = [...old.children]
+      .filter((e) => e.tagName === 'swcmd')
+      .map((e) => e.id + ' · ' + e.getAttribute('cmd'))
+    const report = section(trace, t('path.mismatch'), true)
+    if (['bkaside', 'bkbside'].some((k) => old.getAttribute(k) !== st.getAttribute(k)))
+      el('p', report, t('path.side'))
+    for (const s of expected) if (!actual.includes(s)) el('p', report, '+ ' + s)
+    for (const s of actual) if (!expected.includes(s)) el('p', report, '− ' + s)
+  }
   const ambiguous = route.path.some(
     (e) =>
-      ['bk', 'sw'].includes(e.tagName) &&
+      ['bk', 'sb', 'sw'].includes(e.tagName) &&
       (!e.id ||
-        [...doc.querySelectorAll(e.tagName + 'list > ' + e.tagName)].filter((n) => n.id === e.id)
-          .length !== 1),
+        [
+          ...doc.querySelectorAll(e.tagName === 'sw' ? 'swlist > sw' : 'bklist > bk,sblist > sb'),
+        ].filter((n) => n.id === e.id).length !== 1),
   )
   const conflict = routes.some(
     (s) =>
       s !== old &&
       (s.id === st.id ||
-        ['bka', 'bkb', 'bkaside', 'bkbside'].every((k) => s.getAttribute(k) === st.getAttribute(k))),
+        ['bka', 'bkb', 'bkaside', 'bkbside'].every(
+          (k) => s.getAttribute(k) === st.getAttribute(k),
+        )),
   )
   // Only replace simple turnout commands. Never discard actions or extra attributes.
   const protectedRoute =
@@ -107,7 +226,8 @@ export function routePanel(
     old.children.length === st.children.length &&
     [...st.children].every(
       (c, i) =>
-        c.id === old.children[i].id && c.getAttribute('cmd') === old.children[i].getAttribute('cmd'),
+        c.id === old.children[i].id &&
+        c.getAttribute('cmd') === old.children[i].getAttribute('cmd'),
     )
   if (ambiguous || conflict || protectedRoute) status.textContent += '\n' + t('routeProtected')
   else {
@@ -128,11 +248,19 @@ export function routePanel(
         }
       })
   }
-  return route.path
+  return marks(
+    route.path.filter((e) => visible.includes(e)),
+    false,
+  )
+}
+function marks(elements: Element[], manual: boolean) {
+  return elements
     .map((e) => {
       const [x, y, w, h] = rect(e)
       return (
-        '<rect class="routeMark" x="' +
+        '<rect class="routeMark' +
+        (manual ? ' manualRoute' : '') +
+        '" x="' +
         x * 32 +
         '" y="' +
         y * 32 +

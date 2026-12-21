@@ -1,4 +1,69 @@
-# niceRoc 0.33.0-beta.2
+# niceRoc 0.52.0-beta.1
+
+## Schneller Einstieg
+
+**Suche** oder **⌘/Strg + K** öffnet die Befehle und die kurze Anleitung **Erste Schritte**. Bei ausgewählten Elementen stehen passende Aktionen am Anfang. Die letzten Befehle werden lokal gespeichert.
+
+### Vom Gleisbild zur Fahrstraße
+
+**Fahrstraßen → Anlagenassistent** prüft alle Ebenen. Zeichne auf beiden Seiten eines Blocks je einen freien Rückmelder. Dazwischen dürfen einfache Gleise liegen. Kontrolliere die angezeigte Plus- und Minusseite. Pro ausgewähltem Block setzt der Assistent die Blockkennung an Meldern und Zwischengleisen sowie vier Ereignisse für enter und in in beiden Richtungen. Er vergibt keine Hardwareadressen. Geteilte Melder, vorhandene Ereignisse und bestehende Zuordnungen bleiben unangetastet.
+
+Wähle die eindeutigen Fahrstraßen einzeln oder als Gruppe. Prüfe Weichenstellungen und Blockseiten. **Übernehmen** speichert alle ausgewählten Vorschläge gemeinsam im Entwurf. Einmal Rückgängig nimmt sie zusammen zurück.
+
+**Projektobjekte → Fahrstraßen → Weichenbefehle** zeigt die gefilterten Fahrstraßen. Das Plus fügt eine Zeile hinzu. **Leere Fahrstraßen ergänzen** nutzt nur eindeutige direkte Wege mit passenden Blockseiten. Besetzte Befehlsfolgen bleiben beim Einfügen erhalten.
+
+Für **Tabelle einfügen** aus einer Tabellenkalkulation ohne Kopfzeile kopieren. Die ersten drei Spalten enthalten Fahrstraßen-ID, Weichen-ID und Befehl (z. B. straight oder turnout). Mit drei Spalten ist die Verriegelung aktiv. Alternativ alle sechs weiteren Spalten ergänzen (lock, check, protect, reduceV, atfree, mode). **In Vorschau übernehmen** zeigt die Zeilen zur Kontrolle. Mehrfachbefehle für dieselbe Weiche ausdrücklich bestätigen. Signal- und Ausgangsbefehle bleiben im Einzeldialog bearbeitbar.
+
+### Blockereignisse bearbeiten
+
+Unter **Projektobjekte → Blöcke** bei Bedarf nach Kennung oder Beschreibung filtern und **Blockereignisse** öffnen. Jede Zeile gehört zu einem Rückmelder und einem Ereignis. Mit **＋** eine Zeile ergänzen. Das **×** entfernt neu angelegte Zeilen. Bestehende Ereignisse lassen sich in der Tabelle ändern und im einzelnen Block löschen.
+
+**Aus Plus- und Minusmeldern ergänzen** schlägt vier Ereignisse für beide Richtungen vor, wenn im Block zwei verschiedene passende Rückmelder hinterlegt sind. Die Vorschau lässt sich vor der Übernahme bearbeiten. Eine gewählte Standardrichtung übernimmt die Tabelle für die Fahrstraße, sofern dort ebenfalls eine Standardrichtung steht. Die Liste der Fahrstraßen zeigt passende Zielblöcke.
+
+**Tabelle einfügen** erwartet Werte aus einer Tabellenkalkulation ohne Kopfzeile. Die Reihenfolge ist Block-ID, Rückmelder-ID, Ereignis, Herkunft, Fahrstraße, Zeitgeber 2, Impulsende. Drei, fünf oder sieben Spalten sind möglich. Die ersten drei genügen zum Beispiel für das Ereignis enter mit all in beiden Richtungsfeldern. Für die letzten beiden Spalten true, false oder leere Felder verwenden.
+
+Einfügen und Vorschläge setzen Blöcke ohne Ereignisse voraus. Lege benötigte Rückmelder und Fahrstraßen vorab an. **In Vorschau übernehmen** zeigt die Zeilen zur Kontrolle. **Übernehmen** prüft unter anderem die Kennungen und die Richtung der Fahrstraße. Bei einem Fehler bleibt der gesamte Plan unverändert. **Rückgängig** nimmt die letzte Übernahme als Ganzes zurück.
+
+### Größere Anlagen bearbeiten
+
+1. **Projektobjekte → Blöcke → Blockserie anlegen** übernimmt Länge, Ausrichtung und wiederverwendbare Einstellungen. Die erste Kennung, Anzahl und der Abstand bestimmen die Anordnung parallel zum Ausgangsblock. Ohne erste Meldeadresse entstehen nur Blöcke. Mit Adresse entstehen je Block zwei neue Melder und vier Standardereignisse. Vor dem Übernehmen die Vorschau prüfen.
+2. **Tabelle** bietet ausgewählte Spalten für Blöcke, Melder, Weichen, Signale, Ausgänge, Fahrstraßen, Texte und Gleise. Über den Spaltenkopf sortieren. Tabulatorgetrennte Tabellenwerte ab der aktiven Zelle einfügen. **Reihe fortsetzen** zählt ab der gewählten Zahl in der sichtbaren Reihenfolge weiter. Eine Kennung anklicken, um das Element im Plan zu sehen. Bei ausgeblendeten Änderungen den Tabellenfilter vor dem Speichern entfernen. Kennungen weiterhin über die Mehrfachumbenennung ändern.
+3. **Alle Fahrstraßen prüfen** vergleicht Blockseiten und Weichenstellungen. Einen Eintrag wählen, um beteiligte Elemente und Suchgrenzen anzusehen. Die Vorschau nimmt unter Ausgängen eine Gerade oder bei genau zwei passenden Gleisenden auch eine Kurve an und kann über DKW oder bewegliche Brücken führen. Diese Wege lassen sich nicht automatisch übernehmen. Ergebnisse und Schaltbefehle separat prüfen.
+4. In der **Gleisharfe** bieten die Bauformen Kehrschleife und Lokschuppen eine Live-Vorschau. Die Schleife besteht aus zwei Blockabschnitten. Beim Lokschuppen die Nummern der Drehscheibe prüfen. **Zusätzliche Gleisfelder** verlängern die Zeichnung, ohne die Nutzlänge zu verändern.
+5. Für eigene Baugruppen Elemente markieren und **Auswahl als Baugruppe speichern** wählen. Über die Bibliothek mit neuen Kennungen einsetzen. Die Vorlage enthält Geometrie und Beschriftung. Hardware, Verweise, Ereignisse und Brückenanschlüsse gesondert einrichten. Vor dem Versionswechsel die Bibliothek sichern.
+6. Unter **Plan prüfen → XML vor Export prüfen** Änderungen an Objekten, Erweiterungen und Unterelementen seit dem letzten Öffnen oder Speichern kontrollieren. Der Textbericht umfasst auch alle Prüfhinweise. Er bezieht sich auf den vollständigen Plan. Ebenenexport und Automatik separat testen.
+
+### Gleise an eine runde Drehscheibe anschließen
+
+Das Gleis auf derselben Ebene direkt bis an den quadratischen Rand des Symbols legen. Das offene Ende muss zur Drehscheibe zeigen. In **Auswahl** die Drehscheibe doppelt anklicken und **Angrenzende Gleise übernehmen** wählen. Die vorgeschlagenen Nummern mit der Hardware abgleichen, bei Bedarf Block und Positionsmelder ergänzen und mit **Übernehmen** bestätigen. Bestehende Anschlüsse bleiben erhalten. Die Fahrstraßensuche endet an der beweglichen Brücke.
+
+## Projektobjekte
+
+Unter **Bibliothek → Projektobjekte → Blöcke** die Liste bei Bedarf filtern und **Mehrere Blöcke ausstatten** wählen. Freie Blöcke markieren und die erste Meldeadresse eingeben. Die Zuordnung in der Vorschau prüfen und übernehmen. Einmal Rückgängig hebt die gesamte Änderung auf. Bei Einzeländerungen öffnet **Übernehmen & weiter** das nächste Objekt der gefilterten Liste.
+
+Für eine neue Fahrstraße Start und Ziel wählen, den vorgeschlagenen Weg und die Weichenbefehle prüfen und mit **Weg übernehmen** in den Entwurf einfügen. In eine leere Befehlsfolge lassen sich auch Schaltbefehle einer anderen Fahrstraße kopieren.
+
+Über **Bibliothek → Projektobjekte** den Objekttyp wählen und nach Kennung oder Adresse suchen. Über **Eigenschaften → Erweitert** öffnet sich das ausgewählte Element direkt. Bei **Mehrfach ändern** die Vorschau der gefilterten Kennungen prüfen. **Übernehmen** ändert den Entwurf. Nach dem Schließen lässt sich der Schritt rückgängig machen.
+
+- **Schnittstellen** zeigt die verwendeten Kennungen. Eine Änderung betrifft alle aufgelisteten Geräte. Die Konfiguration der Zentrale bleibt in Rocrail. Die Modulplanung separat prüfen.
+- Bei **Blöcken** vorhandene Melder für beide Seiten zuweisen oder **Melderpaar + Ereignisse** wählen. Das Paar erzeugt zwei unsichtbare Rückmelder und vier Richtungsereignisse. Adressen und Reihenfolge prüfen. Weitere Ereignisse mit Herkunft, Fahrstraße und Zeitgeber einzeln ergänzen.
+- Verbinder über das Feldmenü platzieren. Unter **Verbinder koppeln** ein freies Gegenstück wählen und die gemeinsame Nummer ab 20 übernehmen. Die automatische Suche nutzt ausschließlich eindeutige Paare.
+- Taster, Schalter und Decoder lassen sich sichtbar platzieren. Aktionen in der Objektliste anlegen, dann beim Ausgang unter **Aktionsverknüpfungen** zuordnen. Skriptdateien separat bereitstellen. Externe Befehle vor dem Öffnen in Rocrail prüfen.
+- Unter **Fahrstraßen → Alle Wege suchen** direkte Vorschläge prüfen. Die Suche endet spätestens nach 64 Ergebnissen oder 12.000 Suchschritten je Startblock. Bei mehreren Wegen eine Variante auswählen. Unter **Fahrstraße bearbeiten / neu** lassen sich Blockseiten, Befehlsfolge, Geschwindigkeiten und Bedingungen unabhängig vom Gleisweg eingeben. Gestrichelte Markierungen kennzeichnen gespeicherte Objekte ohne bestätigten Weg.
+- Unter **Betrieb** Blockgruppen, Ortschaften, Variablen und Fahrplanhalte anlegen. Halte mit den Pfeilen sortieren. Verweise und Meldungen unter **Plan prüfen** kontrollieren.
+- **Vergleich mit XML** liest eine zweite Datei lokal und vergleicht die unterstützten Objektlisten einschließlich Unterelementen. Explizite Standardwerte und gespeicherte Zustände können Unterschiede ergeben. Ebenenköpfe, externe Dateien und Fahrzeuge gehören nicht zum Vergleich. Er ersetzt keine Betriebsprüfung.
+
+## Weitere Planelemente
+
+**Bibliothek → Weitere Planelemente** aufklappen oder eine leere Rasterzelle anklicken. Ein Symbol auswählen und im Plan platzieren. Die Taste R dreht das Werkzeug. Mit Esc zurück zur Auswahl wechseln und zum Bearbeiten auf das Objekt doppelklicken.
+
+- **Bahnübergang und Gebäude** verwenden die Zubehörsymbole 10 bis 12 bzw. 51 bis 56. Die Symbolnummer lässt sich in den Eigenschaften wechseln. Gebäude belegen ihre gesamte Fläche. Der Bahnübergang führt das Gleis gerade weiter.
+- **Blockstatussignal** als separates Element setzen und im Block unter **Blockvarianten** auswählen. Für die integrierte Anzeige dort die Signalseite einstellen. Für Blöcke mit Rückmeldern, Statussignal oder beidem stehen eigene Werkzeuge bereit. Rocrail kann die Rückmelder und Ereignisse aus der Blockoption erzeugen. Vorhandene Melder und Adressen vor dem Betrieb prüfen.
+- **Virtueller Block** fasst vorhandene Blöcke zusammen. Unter **Teilblock hinzufügen** die Blöcke nacheinander in Gleisreihenfolge auswählen. Die Liste lässt sich auch als durch Kommas getrennte Kennungen bearbeiten.
+- **Aufstellblock** braucht einen Einfahrmelder und Abschnitte. Unter **+ Abschnitt** eine eindeutige Kennung und einen Haltemelder eintragen. Bei Bedarf Belegtmelder und Länge ergänzen. Die nächste Gruppe erscheint während der Eingabe.
+- **Drehscheibe und Schiebebühne** haben eine einstellbare Größe und Brückenposition. Unter **+ Gleisanschluss** die Gleisnummer ab 0 sowie bei Bedarf Block und Positionsmelder angeben. Die Planprüfung weist auf fehlende Anschlüsse hin.
+
+Die Symbole sind schematisch. niceRoc berechnet keine Fahrstraße über eine bewegliche Brücke und sendet keine Stellbefehle. Decoder, Automatik und reale Melder in Rocrail prüfen. Für vollständige Verknüpfungen das Projekt oder die gesamte XML exportieren. Die reine Geometriekopie enthält keine Melderzuordnungen, Abschnittsdefinitionen oder Gleisanschlüsse.
 
 ## Namen und Mehrfachumbenennung
 
@@ -173,7 +238,7 @@ Der Status unten zeigt an, ob die Sicherung gelungen ist. Bei vollem oder gesper
 - Unter **Hardware → Geräteprofile** stehen GBM16TS mit 16 Eingängen und ReadyServo8 mit acht Ausgängen bereit. Für eigene Geräte die Kanalart und Anzahl einstellen und das Profil benennen. Profile und Abschnittslängen werden im Projekt (.niceroc) gespeichert. Decoderadressen separat einrichten.
 - Im Bahnhofsgenerator **Zwei Gleisharfen mit Hosenträgern** wählen. Die Gleiszahl gilt pro Harfe. Die zweite erhält die entgegengesetzte Vorzugsrichtung. Bei je sechs Gleisen, insgesamt drei Doppelbelegungen und drei Meldern pro Block werden 45 Eingänge und 28 Weichenausgänge benötigt.
 - Unter **Prüfung → Längen der Meldeabschnitte** dieselbe Einheit wie beim Block verwenden. Die Prüfung vergleicht die Summe mit der Blocklänge. Ein Klick auf eine Meldung zu einem sichtbaren Objekt springt zur betroffenen Stelle. Hinweise wie offene Gleisenden erlauben den Export. Bei Warnungen öffnet **Abbrechen** die Prüfung.
-- Unter **Fahrstraßen** zwei Blöcke auf der aktuellen Ebene antippen oder in den Listen auswählen. Hervorgehobenen Weg und Weichenbefehle prüfen und die Fahrstraße anlegen. Für die Gegenrichtung Start und Ziel tauschen. Die Suche beachtet Richtungspfeile und hält an Zwischenblöcken. Sie unterstützt Links- und Rechtsweichen sowie feste Kreuzungen. Dreiweg- und Doppelkreuzungsweichen beenden die Suche. Nur einfache Weichenbefehle lassen sich neu berechnen. Ergebnisse in einer virtuellen Testanlage prüfen.
+- Unter **Fahrstraßen** zwei Blöcke antippen oder über alle Ebenen in den Listen auswählen. Hervorgehobenen Weg und Weichenbefehle prüfen und die Fahrstraße anlegen. Für die Gegenrichtung Start und Ziel tauschen. Die Suche beachtet Richtungspfeile und hält an Zwischenblöcken. Sie unterstützt Links- und Rechtsweichen sowie feste Kreuzungen. Dreiwegweichen erlauben gerade, linke und rechte Wege. Doppelkreuzungsweichen erfordern eine manuelle Prüfung. Nur einfache Weichenbefehle lassen sich neu berechnen. Ergebnisse in einer virtuellen Testanlage prüfen.
 
 ## Optionaler RocWeb-Monitor
 

@@ -10,7 +10,12 @@ export type Module = {
   kind: 'input' | 'output'
   channels: number
 }
-export type Assignment = { module: string; channel: number; tag: 'fb' | 'sw' | 'sg'; id: string }
+export type Assignment = {
+  module: string
+  channel: number
+  tag: 'fb' | 'sw' | 'sg' | 'co'
+  id: string
+}
 export type Inventory = {
   naming?: Naming
   profiles?: Module[]
@@ -87,7 +92,7 @@ export function inventory(value: unknown): Inventory {
       a.channel > m.channels ||
       typeof a.id !== 'string' ||
       !a.id ||
-      !(m.kind === 'input' ? a.tag === 'fb' : ['sg', 'sw'].includes(a.tag))
+      !(m.kind === 'input' ? a.tag === 'fb' : ['sg', 'sw', 'co'].includes(a.tag))
     )
       invalid()
     const slot = a.module + ':' + a.channel,

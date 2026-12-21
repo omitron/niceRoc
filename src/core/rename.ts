@@ -70,9 +70,36 @@ export function planRename(doc: XMLDocument, edits: Map<Element, string>, hardwa
       }
     }
     const type = types.get(id)
+    if (
+      type === 'bk' &&
+      ((owner.matches('bklist > bk') && key === 'slaveblocks') ||
+        (owner.matches('plan > locationlist > location') && key === 'blocks') ||
+        (owner.matches('plan > linklist > link') && key === 'dst') ||
+        (owner.matches('plan > stlist > st') && key === 'bkc'))
+    ) {
+      changes.set(
+        field,
+        value
+          .split(',')
+          .map((part) =>
+            blocks.has(part.trim()) ? part.replace(part.trim(), () => names.get(part.trim())!) : part,
+          )
+          .join(','),
+      )
+      continue
+    }
     const known =
+      (type === 'bk' && owner.matches('tt > track') && key === 'bkid') ||
+      (type === 'fb' &&
+        ((owner.matches('sb > section') && ['fbid', 'fbidocc'].includes(key)) ||
+          (owner.matches('sblist > sb') && key === 'fbenterid') ||
+          (owner.matches('tt > track') && key === 'posfb') ||
+          (owner.matches('bklist > bk') && ['fbplusid', 'fbminid'].includes(key)))) ||
+      (type === 'sg' && owner.matches('bklist > bk,sblist > sb') && key === 'statesignal') ||
       (type === 'bk' &&
-        ((key === 'blockid' && owner.matches('tk,fb,sg,sw,bk')) ||
+        ((key === 'blockid' && owner.matches('tk,fb,sg,sw,bk,co')) ||
+          (key === 'block' && owner.matches('plan > sclist > sc > scentry')) ||
+          (key === 'src' && owner.matches('plan > linklist > link')) ||
           (owner.matches('stlist > st') && ['bka', 'bkb'].includes(key)) ||
           (owner.matches('bk > fbevent') && key === 'from'))) ||
       (type === 'sg' &&

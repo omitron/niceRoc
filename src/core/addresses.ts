@@ -43,12 +43,16 @@ export function previewAddresses(
   const slot = (addr: number, port: number) => addr + ':' + port
   const devices = new Map<string, Element[]>()
   for (const e of doc.querySelectorAll(
-    input ? 'plan > fblist > fb' : 'plan > swlist > sw, plan > sglist > sg',
+    input ? 'plan > fblist > fb' : 'plan > swlist > sw, plan > sglist > sg, plan > colist > co',
   )) {
     const key = e.tagName + ':' + e.id
     devices.set(key, [...(devices.get(key) ?? []), e])
     if ((e.getAttribute('iid') || '') !== r.iid || Number(e.getAttribute('bus')) !== r.bus) continue
-    for (const n of input ? [''] : e.tagName === 'sg' ? ['1', '2', '3', '4'] : ['1', '2']) {
+    for (const n of input || e.tagName === 'co'
+      ? ['']
+      : e.tagName === 'sg'
+        ? ['1', '2', '3', '4']
+        : ['1', '2']) {
       const addr = Number(e.getAttribute('addr' + n)),
         port = input ? 0 : Number(e.getAttribute('port' + n))
       if (addr || port) occupied.set(slot(addr, port), e.id)
@@ -62,11 +66,12 @@ export function previewAddresses(
     const line = a.channel + ' · ' + a.id + ' → ' + text
     if (target?.length !== 1) throw Error(t('missingDevice') + ' · ' + a.id)
     const node = target[0]
-    const address = input ? 'addr' : 'addr1'
+    const address = input || node.tagName === 'co' ? 'addr' : 'addr1'
+    const portKey = node.tagName === 'co' ? 'port' : 'port1'
     // Preserve explicit addressing, including port-only mappings and non-default buses.
     if (
       Number(node.getAttribute(address)) !== 0 ||
-      Number(node.getAttribute('port1')) !== 0 ||
+      Number(node.getAttribute(portKey)) !== 0 ||
       (node.getAttribute('iid') && node.getAttribute('iid') !== r.iid) ||
       (node.hasAttribute('bus') && Number(node.getAttribute('bus')) !== r.bus)
     ) {
@@ -79,13 +84,13 @@ export function previewAddresses(
         t('keepAddress') +
         ' · ' +
         (node.getAttribute(address) || '—') +
-        (Number(node.getAttribute('port1')) ? ' / ' + node.getAttribute('port1') : '')
+        (Number(node.getAttribute(portKey)) ? ' / ' + node.getAttribute(portKey) : '')
       )
     }
     const other = occupied.get(slot(addr, port))
     if (other !== undefined) throw Error(t('rangeConflict', { address: text, id: other }))
     const attributes: Record<string, string> = { [address]: String(addr) }
-    if (port) attributes.port1 = String(port)
+    if (port) attributes[portKey] = String(port)
     if (r.bus) attributes.bus = String(r.bus)
     if (r.iid) attributes.iid = r.iid
     writes.push({ node, attributes })

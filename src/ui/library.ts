@@ -41,7 +41,11 @@ export function createLibrary(
         const info = document.createElement('small')
         load.textContent = item.name
         info.textContent =
-          (item.recipe.kind === 'block' ? t('macro') : t('yard') + ' · ' + item.recipe.tracks) +
+          (item.recipe.kind === 'shape'
+            ? t('shape.title')
+            : item.recipe.kind === 'block'
+              ? t('macro')
+              : t('yard') + ' · ' + item.recipe.tracks) +
           ' · v' +
           item.revision
         load.append(info)

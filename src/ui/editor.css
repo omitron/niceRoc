@@ -324,3 +324,124 @@ button.active .pieceIcon{background:white;border-radius:5px}
  #workArea.renaming:is([data-dock=left],[data-dock=right],[data-dock=float]) #workPanel{width:100%}
  #workArea.renaming #workPanel{position:static;width:100%;height:46%;order:1}
 }
+#moreObjects summary{cursor:pointer;min-height:44px;line-height:44px;color:#087868;font-weight:650}
+#objectTools{padding:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#objectTools button{min-height:76px;padding:5px;font-size:12px}
+#objectTools .pieceIcon{width:62px;height:32px}
+
+/* Project objects share a detached editing surface, including non-visual definitions. */
+#objectDialog{width:min(1060px,96vw);height:min(820px,94dvh);max-height:96dvh;padding:0;overflow:hidden;color:#163d53}
+#objectDialog[open]{display:flex;flex-direction:column}
+#objectDialog header,#objectDialog footer,.objActions,.objectSide>div:first-of-type,.objCard>div:first-child{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#objectDialog header,#objectDialog footer{position:static;background:#edf5f8;padding:10px 16px;flex-shrink:0}
+#objectDialog header strong,.objActions strong,.objCard strong,#objectDialog footer span{flex:1}
+#objectDialog header strong{font-size:18px;color:#163d53}
+#objectDialog header button{color:white}
+#objectDialog [hidden]{display:none}
+#objectDialog footer span{overflow-wrap:anywhere;max-height:12vh;overflow:auto}
+#objectDialog .error{color:#a93520}
+#objectDialog button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#objectDialog input,#objectDialog select{margin:4px 0;min-width:0;border:1px solid #afc5d0;border-radius:7px;color:#163d53;background:white;font-size:15px}
+#objectDialog :disabled{opacity:.62}
+.objectLayout{display:grid;grid-template-columns: minmax(230px,28%) 1fr;flex:1;min-height:0}
+.objectSide,.objectMain,.objectRows{overflow:auto;min-width:0;overflow-wrap:anywhere;overscroll-behavior:contain}
+.objectSide{display:flex;flex-direction:column;background:#f4f8fa;padding:10px}
+.objectSide>div:first-of-type{margin:5px 0}
+.objectSide>div:first-of-type button{flex:auto}
+.objectRows button{width:100%;margin-bottom:3px;text-align:left;background:transparent;border:0}
+.objectRows button[aria-pressed=true]{background:#17665e;color:white}
+.objectMain{padding:14px}
+.objectMain details{border-top:1px solid #d5e0e5;margin-top:8px}
+.objectMain summary{font-weight:650;padding:14px 0;cursor:pointer}
+.objFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:7px 12px}
+.objFields label{display:block;min-width:0;font-size:13px;font-weight:550}
+.objCard{background:#f1f6f8;border-radius:10px;padding:12px;margin-bottom:8px}
+.objCard>div:first-child{margin-bottom:8px}
+.objCard button{min-width:44px}
+.objectMain .objPath{display:flex;align-items:center;border-bottom:1px solid #d5e0e5;gap:10px}
+#objectDialog .objPath input{width:24px;flex:none}
+.objectMain dl{display:grid;grid-template-columns:1fr 2fr}
+.objectMain dd{margin:0}
+@media(max-width:720px){
+.objectLayout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.objectSide{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px}
+.objectSide>div{grid-column:1/-1}
+.objectSide>div:first-of-type{margin:0}
+.objectRows{display:flex;max-height:58px}
+.objectRows button{min-width:135px}
+#objectDialog header,#objectDialog footer{padding:5px}
+#objectDialog header strong{font-size:14px}
+}
+
+.routeMark.manualRoute{fill:#ffb33c33;stroke:#b66b00;stroke-dasharray:4 2}
+
+.tableGuide,.pathAssist,.quickHint{padding:10px 12px;border-radius:10px;background:#e8f6f3;color:#184d49;margin:9px 0;line-height:1.45}
+.tableGuide p,.pathAssist p{margin:0 0 6px}
+.tableGuide button{display:block;width:100%;margin-top:8px;white-space:normal}
+.tableGuide strong{display:block;font-size:13px}
+#objectDialog .pathAssist select{width:auto;max-width:100%}
+#objectDialog .pairActions{margin-top:42px}
+#objectDialog .pairTable{margin:12px 0;border:1px solid #d5e0e5;border-radius:8px}
+.pairTable>label,.pairTable>div{display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;gap:6px;min-height:48px;border-bottom:1px solid #e0eaef;padding:0 10px}
+.pairTable>div{background:#edf5f8}
+.pairTable>label{cursor:pointer}
+.pairTable>label:has(:checked){background:#e8f6f3;color:#115e55}
+.pairTable .unavailable{color:#60727d}
+.pairTable>label>span:first-child{display:flex;align-items:center;gap:7px;min-width:0}
+#objectDialog .pairTable input{width:20px;flex:none;accent-color:#087868}
+#setupPairs{color:#096858}
+#objectDialog .objCard details summary{font-size:13px;color:#087868}
+#objectDialog .objectMain [data-child=swcmd] .objFields{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+@media(max-width:720px){
+ #objectDialog .objectSide>div:first-of-type{flex-wrap:nowrap}
+ #objectDialog .objectSide button,#objectDialog footer button{font-size:12px;padding:4px 7px}
+ #objectDialog footer span{min-width:78px;font-size:12px}
+ .pairTable>label,.pairTable>div{padding:0 5px;font-size:12px}
+}
+#routeTrace button,.objectMain button.routeResult{display:block;width:100%;margin:5px 0;white-space:normal;text-align:left;overflow-wrap:anywhere;min-height:44px}
+#routeTrace summary{padding:12px 0;cursor:pointer}
+#seriesPreview{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:18px}
+#seriesPreview div{background:#e5f5f2;color:#144d50;border-radius:6px;padding:12px}
+#objectDialog.sheetOpen{width:min(1440px,97vw)}
+#objectDialog.sheetOpen .objectMain{display:flex;flex-direction:column;min-height:0}
+.gridScroll{overflow:auto;min-height:130px;margin-top:12px}
+#objectSheet{border-spacing:0;width:100%;background:#fff}
+#objectSheet th{background:#edf5f8;position:sticky;left:0;z-index:1}
+#objectSheet thead th{top:0;z-index:2}
+#objectSheet thead th:first-child{z-index:3}
+#objectSheet th button{width:100%;white-space:nowrap;min-width:94px}
+#objectDialog #objectSheet input{min-width:110px;width:100%;min-height:44px}
+#objectDialog #objectSheet input.edited{background:#d4f4e8}
+#objectSheet tr:focus-within{background:#087868}
+@media(min-width:950px){
+ #objectDialog.sheetFocus{width:45vw;margin-right:1vw}
+ #objectDialog.sheetFocus .objectLayout{grid-template-columns:1fr}
+ #objectDialog.sheetFocus .objectSide{display:none}
+ #objectDialog.sheetFocus::backdrop{background:transparent}
+}
+@media(max-width:949px){
+ #objectDialog.sheetFocus{height:39dvh;margin-bottom:1vh}
+ #objectDialog.sheetFocus .objectSide,#objectDialog.sheetFocus .objectMain>p{display:none}
+ #objectDialog.sheetFocus .objectLayout{grid-template-rows:1fr}
+}
+#objectDialog .objectSide>div:first-of-type{flex-wrap:wrap}
+#objectDialog:not(.sheetFocus) .sheetBack{display:none}
+#assemblyPreview{display:block;width:100%;height:160px;background:#f2f7fa;border-radius:12px;margin:12px 0}
+#yardDialog label[hidden]{display:none}
+#commandsOpen::before{content:'⌕ ';font-size:18px}
+#commandDialog{width:min(640px,95vw);padding:16px;max-height:85dvh}
+#commandDialog .objActions strong{font-size:18px}
+#commandDialog input{border:1px solid #9bb9c7;border-radius:8px;font-size:16px}
+#commandDialog summary{cursor:pointer;line-height:44px;color:#087868;font-weight:650}
+#commandDialog li{line-height:1.55;margin-bottom:8px}
+#commandDialog h3{margin:14px 0 7px;font-size:13px;color:#416075}
+#commandDialog .commandResults>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:5px}
+#commandDialog button{text-align:left;padding-block:6px;overflow-wrap:anywhere}
+#commandDialog button:is(:hover,:focus-visible){background:#def6f0;color:#15554d}
+#reviewBody{overflow:auto;max-height:48dvh;white-space:pre-wrap;overflow-wrap:anywhere;background:#edf5f8;padding:12px;border-radius:8px}
+#objectDialog :is(#commandPaste,#eventPaste){width:100%;min-height:75px}
+#objectSheet th button[aria-label]{width:auto;min-width:32px;margin-left:6px}
+#objectSheet select.edited{background:#d4f4e8}
+#objectDialog #objectSheet select[data-key=action]{min-width:110px}
+#objectSheet:has([data-key=action]) th{overflow-wrap:normal}
+#objectSheet [aria-invalid=true]{outline:2px solid #b33125;outline-offset:-2px}

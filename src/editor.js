@@ -1,6 +1,14 @@
+import { layoutFields } from './core/library'
+import { objectCatalog, setVariant, objectIssues, buildingSize, isLevelCrossing } from './core/objects'
+import { objectFields, updateChild, childError } from './ui/objects'
 import { namesPanel } from './ui/naming'
 import { tags as namingTags, nextName, reserveMetadata } from './core/naming'
-import { references } from './core/removal'
+import {isRoundTable,proposedEdges,tableEdges} from './core/turntable'
+import { reviewXML } from './rocrail/review'
+import { commands, rememberTool } from './ui/commands'
+import { workspace } from './ui/workspace'
+import { projectIssues, freshNode } from './core/workspace'
+import { references, describeNode } from './core/removal'
 import { reviewRemoval } from './ui/removal'
 import { setupStatistics } from './ui/analytics'
 import { checkDesign } from './core/design'
@@ -56,7 +64,7 @@ const $ = (id) => document.getElementById(id),
 
 let inspectRails = false
 function symbol(e) {
-  return renderSymbol(e, selected.includes(e))
+  return renderSymbol(e, selected.includes(e), items)
 }
 function checkedXML(source = doc) {
   return serializeChecked(source)
@@ -310,24 +318,35 @@ function singleLevelFile({ id, name }) {
 
   const entries = (tag) => [...copy.querySelectorAll('plan > ' + tag + 'list > ' + tag)]
   const ids = (nodes) => new Set(nodes.map((e) => attr(e, 'id')).filter(Boolean))
-  const allBlocks = ids(entries('bk')),
+  const allBlocks = ids([...entries('bk'), ...entries('sb')]),
     allSwitches = ids(entries('sw')),
     allRoutes = ids(entries('st'))
-  const sensorRefs = () => ids([...copy.querySelectorAll('plan > bklist > bk > fbevent')])
+  const sensorRefs = () => {
+    const refs = ids([...copy.querySelectorAll('plan > bklist > bk > fbevent')])
+    for (const e of copy.querySelectorAll('bklist > bk,sblist > sb,sb > section,tt > track')) {
+      for (const key of ['fbenterid', 'fbid', 'fbidocc', 'posfb', 'fbplusid', 'fbminid'])
+        if (attr(e, key)) refs.add(attr(e, key))
+    }
+    return refs
+  }
   const allSensors = sensorRefs()
   const placed = new Set(levelObjects(copy))
   for (const e of placed) {
     // Hidden routes are assigned by their endpoints, even when x=y=0.
+    if (e.tagName === 'fb' && attr(e, 'show') === 'false' && allSensors.has(e.id)) {
+      if (e.hasAttribute('z')) e.setAttribute('z', 0)
+      continue
+    }
     if (e.tagName === 'st' && attr(e, 'show') === 'false' && !e.hasAttribute('z')) continue
     if (+attr(e, 'z') !== id) e.remove()
     else e.setAttribute('z', 0)
   }
-  const blocks = ids(entries('bk')),
+  const blocks = ids([...entries('bk'), ...entries('sb')]),
     switches = ids(entries('sw')),
     needed = sensorRefs()
   const outside = (key) => allBlocks.has(key) && !blocks.has(key)
   for (const e of entries('fb')) {
-    if (placed.has(e) || needed.has(attr(e, 'id'))) continue
+    if (needed.has(e.id) || (placed.has(e) && attr(e, 'show') !== 'false')) continue
     if (allSensors.has(attr(e, 'id')) || outside(attr(e, 'blockid'))) e.remove()
   }
   for (const route of entries('st')) {
@@ -672,7 +691,7 @@ function drawingNode(type, x, y, r) {
   setPosition(node, x, y)
   node.setAttribute('z', z)
   node.setAttribute('ori', dirs[r])
-  if (variant) node.setAttribute('type', variant)
+  setVariant(node, variant)
   if (tag === 'tx') {
     node.setAttribute('text', 'Text')
     node.setAttribute('cx', 1)
@@ -869,7 +888,7 @@ function transformGroup(nodes, op) {
       setPosition(e, a + shift + H - y - h, b - shift + x)
       // Blocks draw their plus side at left/top for west/north. Rotate
       // that endpoint with its sensors, even when the symbol reads vertically.
-      e.setAttribute('ori', dirs[e.tagName === 'bk' ? (r + 1) % 4 : clockwise(r)])
+      e.setAttribute('ori', dirs[['bk', 'sb'].includes(e.tagName) ? (r + 1) % 4 : clockwise(r)])
       if (e.tagName === 'tx') {
         e.setAttribute('cx', h)
         e.setAttribute('cy', w)
@@ -981,24 +1000,7 @@ $('deleteCancel').onclick = () => $('deleteDialog').close()
 // Only carry drawing attributes to a copy. No decoder configuration or actions.
 function layoutCopy(e) {
   const copy = doc.createElement(e.tagName)
-  for (const key of [
-    'id',
-    'x',
-    'y',
-    'ori',
-    'type',
-    'smallsymbol',
-    'rectcrossing',
-    'dir',
-    'accnr',
-    'text',
-    'cx',
-    'cy',
-    'center',
-    'pointsize',
-    'signal',
-    'aspects',
-  ]) {
+  for (const key of layoutFields) {
     if (e.hasAttribute(key)) copy.setAttribute(key, attr(e, key))
   }
   return copy
@@ -1022,10 +1024,10 @@ function copyGroup(duplicate = false) {
     note(msg('ui.copied.choose.the.destination.level.and'))
   }
 }
-function pasteGroup(duplicate = false) {
-  if (!clipboard.length || stage) return
+function pasteGroup(duplicate = false, group = clipboard) {
+  if (!group.length || stage) return
   choose('select')
-  const nodes = clipboard.map(layoutCopy),
+  const nodes = group.map(layoutCopy),
     [x, y, w, h] = bounds(nodes)
   const [cx, cy] = cell([map.clientWidth / 2, map.clientHeight / 2])
   const ids = new Set([...doc.querySelectorAll('[id]')].map((e) => attr(e, 'id')))
@@ -1053,12 +1055,16 @@ function pasteGroup(duplicate = false) {
 // Inputs describe only editable fields. Rebuild previews from the original node
 // so reverting a default never adds attributes to imported XML.
 const elementNames = () => ({
+  co: msg('outputButton'),
+  dec: msg('decoderSymbol'),
   tk: msg('ui.track'),
   sw: msg('ui.turnout'),
   bk: msg('ui.block'),
   fb: msg('ui.sensor'),
   sg: msg('ui.signal'),
   tx: 'Text',
+  sb: msg('stagingBlock'),
+  tt: msg('turntable'),
 })
 function editProperties() {
   lastTap = null
@@ -1078,7 +1084,16 @@ function editProperties() {
       .map((id) => [id, id]),
   ]
   form.replaceChildren()
-  $('propertyTitle').textContent = elementNames()[k] + ' · ' + xy(source).join(' / ')
+  $('propertyTitle').textContent =
+    (buildingSize(source)
+      ? msg('building')
+      : isLevelCrossing(source)
+        ? msg('levelCrossing')
+        : k === 'tt' && attr(source, 'traverser') === 'true'
+          ? msg('traverser')
+          : elementNames()[k]) +
+    ' · ' +
+    xy(source).join(' / ')
   function group(title) {
     section = document.createElement('details')
     section.ontoggle = () => {
@@ -1092,7 +1107,15 @@ function editProperties() {
   function field(
     key,
     label,
-    { initial = attr(source, key) ?? '', options, min, max = 2147483647, optional = false, event } = {},
+    {
+      initial = attr(source, key) ?? '',
+      options,
+      min,
+      max = 2147483647,
+      optional = false,
+      event,
+      child,
+    } = {},
   ) {
     const row = document.createElement('label'),
       input = document.createElement(options ? 'select' : 'input')
@@ -1115,7 +1138,7 @@ function editProperties() {
     initial = input.value
     row.appendChild(input)
     section.appendChild(row)
-    fields.push({ key, input, initial, min, max, optional, event })
+    fields.push({ key, input, initial, min, max, optional, event, child })
     input.oninput = previewProperties
     return input
   }
@@ -1137,8 +1160,30 @@ function editProperties() {
         ['dir', msg('ui.direction')],
         ['buffer', msg('ui.buffer.stop')],
         ['connector', msg('ui.connector')],
+        ['concurveleft', msg('leftConnector')],
+        ['concurveright', msg('rightConnector')],
       ],
     })
+  if (k === 'tk') {
+    const number = field('tknr', msg('pairNumber'), { min: 0, optional: true })
+    const updateNumber = () => {
+      number.parentElement.hidden = !['connector', 'concurveleft', 'concurveright'].includes(
+        type.value,
+      )
+    }
+    const type = fields.find((row) => row.key === 'type').input
+    type.addEventListener('change', updateNumber)
+    updateNumber()
+  }
+  if (k === 'sw' || k === 'sg') {
+    const options = [
+      ['', '—'],
+      ['true', msg('choice.true')],
+      ['false', msg('choice.false')],
+    ]
+    field('inv', msg('invertOutput'), { options, optional: true })
+    if (k === 'sw') field('inv2', msg('invertOutput') + ' 2', { options, optional: true })
+  }
   if (k === 'sw' && ['left', 'right', 'threeway'].includes(attr(source, 'type')))
     field('type', msg('ui.type'), {
       options: [
@@ -1226,6 +1271,41 @@ function editProperties() {
     field('signal', msg('homeSignal'), { options: choices('sg'), optional: true })
     field('signalR', msg('homeReverse'), { options: choices('sg'), optional: true })
   }
+  objectFields(source, field, group, choices)
+  if(isRoundTable(source)){
+    const panel=document.createElement('div')
+    panel.className='tableGuide'
+    const hint=document.createElement('p'), report=document.createElement('strong'),auto=document.createElement('button')
+    hint.textContent=msg('tt.how')
+    auto.id='attachTracks'
+    auto.textContent=msg('tt.auto')
+    auto.title=msg('tt.hint')
+    panel.append(hint,report,auto)
+    form.querySelector('input[name=bridgepos]').parentElement.after(panel)
+    const ends=items.filter(e=>e!==source&&e.tagName!=='tt').flatMap(e=>ports(e))
+    const update=()=>{
+      const {additions,found,conflicts}=proposedEdges(stage.nodes[0],ends)
+      const sides=['ui.west','ui.north','ui.east','ui.south']
+      report.textContent=additions.map(a=>msg(sides[a.side])+' → '+a.nr).join(' · ') ||
+        (found?msg('tt.ready'):msg('tt.none'))
+      if(conflicts)report.textContent=msg('tt.unmatched',{n:conflicts})
+      auto.disabled=!additions.length||!!stage.bad
+      auto.onclick=()=>{
+        for(const a of additions){
+          const row=fields.find(f=>f.child?.key==='nr'&&!f.input.value&&f.initial==='')
+          if(!row)break
+          const index=row.child.index
+          for(const [key,value] of [['nr',a.nr],['gridconx',a.local[0]],['gridcony',a.local[1]]]){
+            const control=form.querySelector('[name=track'+index+'_'+key+']')
+            control.value=String(value)
+            control.dispatchEvent(new Event('input',{bubbles:true}))
+          }
+        }
+        update()
+      }
+    }
+    panel.refresh=update
+  }
   if (k === 'tx') {
     field('text', msg('ui.content'))
     field('pointsize', msg('ui.font.size'), { min: 0 })
@@ -1256,14 +1336,15 @@ function previewProperties() {
   const events = [...node.children].filter((e) => e.tagName === 'fbevent')
   let error = '',
     warning = ''
-  for (const { key, input, initial, min, max, optional, event } of stage.fields) {
+  const childRows = new Map()
+  for (const { key, input, initial, min, max, optional, event, child } of stage.fields) {
     const value = key === 'id' && input.value !== initial ? input.value.trim() : input.value
     if (input.validity.badInput) {
       error = msg('ui.invalid.number')
       break
     }
     if (value === initial) continue
-    if (optional && !value) {
+    if (optional && !value && !child) {
       node.removeAttribute(key)
       continue
     }
@@ -1273,22 +1354,46 @@ function previewProperties() {
       else if ([...doc.querySelectorAll('[id]')].some((e) => e !== source && attr(e, 'id') === value))
         error = msg('ui.duplicate.id')
     }
-    if (min !== undefined && (!value || !Number.isSafeInteger(+value) || +value < min || +value > max)) {
+    if (
+      min !== undefined &&
+      !(optional && !value) &&
+      (!value || !Number.isSafeInteger(+value) || +value < min || +value > max)
+    ) {
       error = msg('fieldRange', { min, max })
       break
     }
+    if (key === 'slaveblocks') {
+      const members = value.split(',').map((s) => s.trim())
+      const allowed = new Set(
+        [...doc.querySelectorAll('bklist > bk')]
+          .filter((e) => e !== source && attr(e, 'virtual') !== 'true')
+          .map((e) => e.id),
+      )
+      if (members.some((id) => !allowed.has(id)) || new Set(members).size !== members.length)
+        error = msg('checkMembers')
+      else node.setAttribute(key, members.join(','))
+      continue
+    }
     if (key === 'clearance' || key === 'braking') continue
+    if (child) {
+      updateChild(node, child, value, childRows)
+      continue
+    }
     if (event) {
       if (event.action)
         add(node, 'fbevent', { id: value, action: event.action, from: event.from, byroute: event.from })
       else events[event.i].setAttribute('id', value)
     } else node.setAttribute(key, value)
   }
+  if (!error && stage.fields.some((f) => (f.child || (isRoundTable(node) && f.key === 'symbolsize')) && f.input.value !== f.initial))
+    error = childError(node)
   const k = node.tagName,
     addr = k === 'fb' ? 'addr' : 'addr1'
   if (
     attr(node, 'blockid') &&
-    ![...doc.querySelectorAll('bklist > bk')].some((b) => attr(b, 'id') === attr(node, 'blockid'))
+    ![...doc.querySelectorAll('bklist > bk,sblist > sb')].some(
+      (b) => attr(b, 'id') === attr(node, 'blockid'),
+    )
   )
     warning = msg('ui.missing.block') + attr(node, 'blockid')
   if (k === 'bk') {
@@ -1349,6 +1454,7 @@ function previewProperties() {
     error = msg('ui.area.occupied')
   stage.nodes = [node]
   stage.bad = !!error
+  if(isRoundTable(node))$('fields').querySelector('.tableGuide')?.refresh()
   const changed = !!stage.nextHardware || !source.isEqualNode(node)
   $('propertyError').textContent = error || warning
   $('propertySave').disabled = stage.bad || !changed
@@ -1408,6 +1514,9 @@ function catalog() {
     ['tx', '', 'Text'],
     ['sw', 'crossing', msg('ui.crossing')],
     ['sw', 'dcrossing', msg('ui.double.slip')],
+    ['tk', 'concurveleft', msg('leftConnector')],
+    ['tk', 'concurveright', msg('rightConnector')],
+    ...objectCatalog(),
   ]
 }
 let replacements = catalog()
@@ -1473,7 +1582,7 @@ function replaceElement() {
         node.setAttribute('cx', 1)
         node.setAttribute('cy', 1)
       }
-      if (variant) node.setAttribute('type', variant)
+      setVariant(node, variant)
       if (isTurnout(variant) && orientation.value === '') {
         const { r } = turnoutPlacement(variant, ...xy(source), net, source)
         node.setAttribute('ori', dirs[r])
@@ -1672,6 +1781,7 @@ function groupControls() {
   $('turn').hidden = ['select', 'pan', 'connect'].includes(tool)
   $('apply').hidden = $('abort').hidden = !active
   $('apply').disabled = !!stage?.bad
+  $('shapeSave').hidden = active || !allowedGroup()
   $('paste').disabled = active || !clipboard.length
   $('remove').disabled = active || !allowedGroup()
   $('turn').disabled = tool === 'pan' || (tool === 'select' && !active && !allowedGroup())
@@ -1723,15 +1833,21 @@ function diagnostics() {
     layers = new Map()
   const drawn = new Set(objects())
   const addIssue = (node, message, info = false) =>
-    results.push({ node, message, info, visible: drawn.has(node) && Number.isFinite(+attr(node, 'z')) })
+    results.push({
+      node,
+      message,
+      info,
+      visible: drawn.has(node) && Number.isFinite(+attr(node, 'z')),
+    })
+  projectIssues(doc, [...drawn], addIssue)
   const definitions = [
     ...doc.querySelectorAll(
-      'tklist > tk, swlist > sw, bklist > bk, fblist > fb, sglist > sg, txlist > tx',
+      'tklist > tk, swlist > sw, bklist > bk, fblist > fb, sglist > sg, txlist > tx, sblist > sb, ttlist > tt, colist > co, declist > dec',
     ),
   ]
   const idsOf = (tag) => new Set(definitions.filter((e) => e.tagName === tag).map((e) => attr(e, 'id')))
   const signals = idsOf('sg')
-  const blocks = idsOf('bk'),
+  const blocks = new Set([...idsOf('bk'), ...idsOf('sb')]),
     sensors = idsOf('fb')
   function index(table, key, e) {
     if (!table.has(key)) table.set(key, [])
@@ -1741,6 +1857,11 @@ function diagnostics() {
     const k = e.tagName,
       id = attr(e, 'id'),
       block = attr(e, 'blockid')
+    for (const issue of objectIssues(e, blocks, sensors, signals)) addIssue(e, issue)
+    if(isRoundTable(e)){
+      const edges=tableEdges(e)
+      if(new Set(edges.map(e=>e.edge.join())).size!==edges.length)addIssue(e,msg('tt.collision'))
+    }
     if (id) index(byID, k + '|' + id, e)
     else addIssue(e, msg('ui.missing.id'))
     if (block && !blocks.has(block)) addIssue(e, msg('ui.missing.block') + block)
@@ -1754,9 +1875,17 @@ function diagnostics() {
         if (sensor && !sensors.has(sensor)) addIssue(e, msg('ui.missing.sensor') + sensor)
       }
     }
-    if (['fb', 'sg', 'sw'].includes(k)) {
-      for (const indexNumber of k === 'fb' ? [''] : k === 'sw' ? ['1', '2'] : ['1', '2', '3', '4']) {
-        const address = Number(attr(e, 'addr' + indexNumber) || 0)
+    if (['fb', 'sg', 'sw', 'co'].includes(k)) {
+      for (const indexNumber of k === 'fb' || k === 'co'
+        ? ['']
+        : k === 'sw'
+          ? ['1', '2']
+          : ['1', '2', '3', '4']) {
+        const address = Number(
+          attr(e, 'addr' + indexNumber) ||
+            (k === 'sg' && indexNumber === '1' && attr(e, 'addr')) ||
+            0,
+        )
         const port = k === 'fb' ? 0 : Number(attr(e, 'port' + indexNumber) || 0)
         if (![address, port].every((n) => Number.isSafeInteger(n) && n >= 0))
           addIssue(e, msg('ui.invalid.address.or.port'))
@@ -1886,7 +2015,7 @@ function refreshWork() {
   if (workTab === 'routes')
     routeMarks = routePanel(
       doc,
-      items,
+      objects(),
       () => {
         refreshWork()
         render()
@@ -1896,6 +2025,8 @@ function refreshWork() {
         change(fn, msg('routes'))
       },
       (node) => referenced([node]).length > 0,
+      items,
+      locateIssue,
     )
   if (workTab === 'checks') showChecks(diagnostics())
 }
@@ -1913,6 +2044,59 @@ function preflight() {
   return true
 }
 $('inspect').onclick = $('checksTab').onclick = () => setWork(true, 'checks')
+function openObjects(start, mode) {
+  if (stage || gesture) return note(msg('ui.finish.editing.first'))
+  workspace(
+    {
+      doc,
+      level: z,
+      visible: objects,
+      change,
+      backup: beforeDelete,
+      links(node) {
+        const { links, assigned, sections, dimensions } = references(doc, [node], hardware)
+        return [
+          ...new Set([
+            ...links.map(({ owner, key }) => describeNode(owner) + ' · ' + key),
+            ...[...assigned, ...sections, ...dimensions].map((row) => row.id),
+          ]),
+        ]
+      },
+      locate(node) {
+        if (!desktopPanel()) hideDrawer()
+        locateIssue(node)
+      },
+      selectRoute(node) {
+        const origin = objects().find(
+          (e) => ['bk', 'sb'].includes(e.tagName) && e.id === attr(node, 'bka'),
+        )
+        if (origin) switchLevel(Number(attr(origin, 'z')))
+        setWork(true, 'routes')
+        $('routeList').value = node.id
+        $('routeList').dispatchEvent(new Event('change'))
+      },
+    },
+    start,
+    mode,
+  )
+}
+$('projectObjects').onclick = () => openObjects(selected.length === 1 ? selected[0] : undefined)
+$('objectDetails').onclick = () => {
+  if (!dismissUnchanged()) return note(msg('ui.apply.or.cancel.property.changes.first'))
+  openObjects(selected[0])
+}
+$('discoverPaths').onclick = () => openObjects(undefined, 'discover')
+$('routeManual').onclick = () => {
+  const existing = [...doc.querySelectorAll('plan > stlist > st')].find(
+    (e) => e.id === $('routeList').value,
+  )
+  if (existing) return openObjects(existing)
+  const st = freshNode(doc, 'st', z)
+  st.setAttribute('bka', $('routeFrom').value)
+  st.setAttribute('bkb', $('routeTo').value)
+  openObjects(st)
+}
+$('layoutAssistant').onclick = () => openObjects(undefined, 'assistant')
 $('routesTab').onclick = $('sideRoutes').onclick = () => {
   if (!gesture && !stage) choose('select')
   setWork(true, 'routes')
@@ -2287,7 +2471,7 @@ function pieceIcon(tag, type) {
     return '<svg class="pieceIcon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3 29L29 3" stroke="#21465b" stroke-width="7" stroke-linecap="round"/><path d="M5 27L27 5" stroke="#87a6b7" stroke-width="2" stroke-dasharray="6 4"/></svg>'
   const e = iconDoc.createElement(tag)
   setPosition(e, 0, 0)
-  if (type) e.setAttribute('type', type)
+  setVariant(e, type)
   if (tag === 'tx') {
     e.setAttribute('text', 'T')
     e.setAttribute('pointsize', 24)
@@ -2302,7 +2486,9 @@ function pieceIcon(tag, type) {
   return (
     '<svg class="pieceIcon" aria-hidden="true" viewBox="-4 -4 ' +
     (width + 8) +
-    ' 40">' +
+    ' ' +
+    (size(e)[1] * 32 + 8) +
+    '">' +
     symbol(e) +
     '</svg>'
   )
@@ -2959,7 +3145,7 @@ map.onpointerup = (e) => {
       return
     }
     if (g.kind === 'box') return openCell(...g.start)
-    if (workTab === 'routes' && !$('workPanel').hidden && g.hit?.tagName === 'bk') {
+    if (workTab === 'routes' && !$('workPanel').hidden && ['bk', 'sb'].includes(g.hit?.tagName)) {
       selected = []
       lastTap = null
       return pickBlock(g.hit)
@@ -3011,7 +3197,7 @@ map.onpointerup = (e) => {
         }
         if (g.inPlace) {
           const [, variant] = toolPiece(g.run[0][0])
-          if (variant) g.target.setAttribute('type', variant)
+          setVariant(g.target, variant)
           g.target.setAttribute('ori', dirs[g.run[0][3]])
           return
         }
@@ -3056,7 +3242,10 @@ map.addEventListener(
   { passive: false },
 )
 $('tools').onclick = (e) => {
-  if (e.target.dataset.tool) choose(e.target.dataset.tool)
+  if (e.target.dataset.tool) {
+    rememberTool('tool-' + e.target.dataset.tool)
+    choose(e.target.dataset.tool)
+  }
 }
 window.onresize = () => {
   if (library && !desktopPanel() && !$('workPanel').hidden) hideDrawer()
@@ -3165,6 +3354,35 @@ function setPanel(open, persist = true) {
 function hideDrawer() {
   if (!desktopPanel() && !$('libraryPanel').hidden) setPanel(false, false)
 }
+function yardNodes(macro, left, top) {
+  return macro.pieces.map((p) => {
+    const node = drawingNode(p.type, left + p.x, top + p.y, p.r)
+    node.setAttribute('id', p.id)
+    if (p.tableSize) {
+      const n = p.tableSize
+      node.setAttribute('symbolsize', n)
+      add(node, 'track', { nr: 24, gridconx: 0, gridcony: n })
+      const stalls = macro.pieces.filter((q) => q.x === n + 1)
+      for (const stall of stalls) {
+        const y = stall.y
+        const nr = (Math.round((6 * (n - 2 * y - 1)) / n) + 48) % 48
+        const block = macro.pieces.find((q) => q.y === y && q.type === 'bk')
+        add(node, 'track', { nr, gridconx: 2 * n, gridcony: 2 * y + 1, bkid: block.id })
+      }
+    }
+    if (p.type === 'crossing') node.setAttribute('rectcrossing', 'true')
+    if (p.length !== undefined)
+      configureNode(
+        node,
+        p.length,
+        macro.settings,
+        macro.mapping,
+        macro.pieces.filter((q) => q.type === 'fb' && q.block === p.id).map((q) => q.id),
+      )
+    if (p.block) node.setAttribute('blockid', p.block)
+    return node
+  })
+}
 function startYard(saved, name) {
   if (stage || gesture) return note(msg('ui.finish.editing.first'))
   const ids = new Set([...doc.querySelectorAll('[id]')].map((e) => attr(e, 'id')))
@@ -3184,21 +3402,7 @@ function startYard(saved, name) {
       for (const box of occupied) {
         if (overlap([left, top, macro.span, macro.height], box)) top = box[1] + box[3] + 1
       }
-      const nodes = macro.pieces.map((p) => {
-        const node = drawingNode(p.type, left + p.x, top + p.y, p.r)
-        node.setAttribute('id', p.id)
-        if (p.type === 'crossing') node.setAttribute('rectcrossing', 'true')
-        if (p.length !== undefined)
-          configureNode(
-            node,
-            p.length,
-            macro.settings,
-            macro.mapping,
-            macro.pieces.filter((q) => q.type === 'fb' && q.block === p.id).map((q) => q.id),
-          )
-        if (p.block) node.setAttribute('blockid', p.block)
-        return node
-      })
+      const nodes = yardNodes(macro, left, top)
       stage = { nodes, copy: true, macro, label: msg('yard'), priorView: [ox, oy, scale] }
       $('hint').textContent = msg('templateMove')
       const size = Math.min(
@@ -3211,6 +3415,10 @@ function startYard(saved, name) {
       oy = (map.clientHeight - macro.height * scale) / 2 - top * scale
       checkStage()
     },
+    (macro) =>
+      yardNodes(macro, 0, 0)
+        .map((e) => renderSymbol(e, false))
+        .join(''),
     saved,
     name,
   )
@@ -3220,7 +3428,16 @@ function initLibrary() {
   setupDocking(layoutPanel, true)
   library = createLibrary(
     (recipe, name) => {
-      if (recipe.kind === 'block') startBlock(undefined, recipe.block, name)
+      if (recipe.kind === 'shape') {
+        if (stage || gesture) return note(msg('ui.finish.editing.first'))
+        hideDrawer()
+        const group = recipe.parts.map(({ tag, attrs }) => {
+          const node = doc.createElement(tag)
+          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+          return node
+        })
+        pasteGroup(false, group)
+      } else if (recipe.kind === 'block') startBlock(undefined, recipe.block, name)
       else startYard(recipe, name)
     },
     manageHardware,
@@ -3228,6 +3445,22 @@ function initLibrary() {
   )
   $('libraryToggle').onclick = () => setPanel($('libraryPanel').hidden)
   $('libraryClose').onclick = () => setPanel(false)
+  $('shapeSave').onclick = () => {
+    if (!allowedGroup() || stage || gesture) return
+    const [x, y] = bounds(selected)
+    const parts = selected.map((e) => {
+      const node = layoutCopy(e)
+      const [a, b] = xy(node)
+      setPosition(node, a - x, b - y)
+      return {
+        tag: node.tagName,
+        attrs: Object.fromEntries([...node.attributes].map((a) => [a.name, a.value])),
+      }
+    })
+    $('shapeTemplateStatus').textContent = ''
+    library.bindSave('shapeTemplate', '', () => ({ kind: 'shape', parts }))
+    $('shapeDialog').showModal()
+  }
   $('sideBlock').onclick = () => startBlock()
   $('sideYard').onclick = () => startYard()
   $('sideHardware').onclick = () => manageHardware()
@@ -3454,6 +3687,12 @@ $('save').onclick = () => saveFile()
 $('saveAs').onclick = () => saveFile(true)
 $('exportXML').onclick = () => saveFile(false, true)
 window.onkeydown = (e) => {
+  if ($('shapeDialog').open || $('commandDialog').open || $('reviewDialog').open) return
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+    e.preventDefault()
+    openCommands()
+    return
+  }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
     if (!document.querySelector('dialog[open]')) return saveFile(e.shiftKey)
@@ -3469,6 +3708,7 @@ window.onkeydown = (e) => {
     hideDrawer()
     return
   }
+  if ($('objectDialog').open) return
   if ($('aboutDialog').open || $('privacyDialog').open || $('deleteDialog').open) return
   if (cellMenu && e.key === 'Escape') {
     closeCell()
@@ -3658,6 +3898,17 @@ $('exportXML').hidden = !pickerAvailable
 function localize() {
   if (document.documentElement) {
     document.documentElement.lang = language
+    $('objectTools').replaceChildren(
+      ...objectCatalog().map(([tag, key, label]) => {
+        const button = pieceButton(tag, key, label)
+        button.onclick = () => {
+          if (stage || gesture) return note(msg('ui.finish.editing.first'))
+          hideDrawer()
+          choose(key)
+        }
+        return button
+      }),
+    )
     describeFields()
   }
   $('language').value = language
@@ -3683,6 +3934,109 @@ $('about').onclick = () => {
   dialog.querySelector('details').open = false
   dialog.showModal()
   dialog.scrollTop = 0
+}
+function openCommands() {
+  if (gesture || (stage && !dismissUnchanged())) return note(msg('ui.finish.editing.first'))
+  closeCell()
+  const actions = []
+  const context = []
+  const seen = new Set()
+  const toolAction = (key, label) => {
+    if (seen.has(key)) return
+    seen.add(key)
+    actions.push({
+      key: 'tool-' + key,
+      label,
+      run: () => {
+        hideDrawer()
+        choose(key)
+      },
+    })
+  }
+  for (const node of document.querySelectorAll('#tools [data-tool]'))
+    toolAction(node.dataset.tool, msg(node.dataset.i18n))
+  for (const [tag, variant, label] of replacements) toolAction(variant || tag, label)
+  for (const key of [
+    'projectObjects',
+    'sideBlock',
+    'sideYard',
+    'sideHardware',
+    'sideRoutes',
+    'openNames',
+    'inspect',
+    'reviewXML',
+    'discoverPaths',
+    'newLevel',
+    'history',
+    'versionsOpen',
+    'open',
+    'save',
+    'project',
+    'fit',
+    'railCheck',
+    'about',
+    'undo',
+    'redo',
+    'plus',
+    'minus',
+  ]) {
+    const node = $(key)
+    if (!node || node.disabled) continue
+    const label = node.getAttribute('aria-label') || node.textContent.trim() || node.title
+    actions.push({ key, label, run: () => node.click() })
+  }
+  const active = selected.length === 1 ? selected[0] : undefined
+  if (allowedGroup())
+    context.push({ key: 'shape', label: msg('shape.save'), run: () => $('shapeSave').click() })
+  if (active) {
+    context.push({
+      key: 'properties',
+      label: msg('ui.properties') + ' · ' + active.id,
+      run: () => editProperties(),
+    })
+    if (active.tagName === 'bk' && attr(active, 'virtual') !== 'true')
+      context.push({
+        key: 'series',
+        label: msg('series'),
+        run: () => openObjects(active, 'series'),
+      })
+  }
+  actions.push(
+    { key: 'table', label: msg('guide.table'), run: () => openObjects(active, 'table') },
+    { key: 'assistant', label: msg('assistant'), run: () => openObjects(undefined, 'assistant') },
+    { key: 'events', label: msg('events'), run: () => openObjects(undefined, 'events') },
+    { key: 'matrix', label: msg('matrix'), run: () => openObjects(undefined, 'matrix') },
+    { key: 'audit', label: msg('guide.routes'), run: () => openObjects(undefined, 'audit') },
+  )
+  commands(actions, context)
+}
+$('commandsOpen').onclick = openCommands
+$('reviewXML').onclick = () => {
+  if (gesture || stage) return note(msg('ui.finish.editing.first'))
+  try {
+    const report = reviewXML(
+      doc,
+      original,
+      diagnostics().map((i) => (i.node.id || i.node.tagName) + ' · ' + i.message),
+    )
+    $('reviewSummary').textContent = report.summary
+    $('reviewBody').textContent = report.lines.slice(0, 200).join('\n')
+    $('reviewLimit').hidden = report.lines.length <= 200
+    $('reviewDownload').onclick = () =>
+      downloadXML(
+        new Blob([[report.summary, ...report.lines].join('\n')], {
+          type: 'text/plain;charset=utf-8',
+        }),
+        'niceRoc-XML.txt',
+      )
+    $('reviewExport').onclick = () => {
+      $('reviewDialog').close()
+      saveFile(false, true)
+    }
+    $('reviewDialog').showModal()
+  } catch (error) {
+    note(error.message)
+  }
 }
 const iconDoc = parse(empty)
 if (document.documentElement) {

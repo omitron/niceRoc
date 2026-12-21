@@ -56,7 +56,9 @@ test('two six-track yards reserve 45 of 48 inputs and 20 outputs without duplica
   expect(() => planYard(yard, ids, all, true)).toThrow()
   expect(hw.assignments).toHaveLength(0)
   expect(
-    planYard({ ...yard, mode: 'stub' }, ids, emptyInventory()).pieces.filter((p) => p.type === 'buffer'),
+    planYard({ ...yard, mode: 'stub' }, ids, emptyInventory()).pieces.filter(
+      (p) => p.type === 'buffer',
+    ),
   ).toHaveLength(6)
 })
 
@@ -146,7 +148,9 @@ test('fixed ports precede automatic reservations and metadata rejects invalid ra
   expect(channelAddress(r, 5)).toEqual({ addr: 22, port: 1, text: '22 / 1' })
   expect(validRange(r, modules[0])).toBe(false)
   expect(() => inventory({ ...data, modules: [{ ...modules[0], range: r }] })).toThrow()
-  expect(() => inventory({ ...data, dimensions: [{ id: 'X', braking: -1, clearance: 0 }] })).toThrow()
+  expect(() =>
+    inventory({ ...data, dimensions: [{ id: 'X', braking: -1, clearance: 0 }] }),
+  ).toThrow()
 })
 
 test('yard naming pairs sections and reserves all generated IDs', () => {
@@ -161,4 +165,29 @@ test('yard naming pairs sections and reserves all generated IDs', () => {
   expect(ids).toContain('SB-W02')
   expect(ids).not.toContain('SB-W01')
   expect(() => inventory({ ...hardware, naming: { ...naming, tk: '{area}' } })).toThrow()
+})
+test('roundhouse fans are symmetrical for all supported sizes', () => {
+  for (let tracks = 2; tracks <= 12; tracks++) {
+    const plan = planYard(
+      { ...yard, mode: 'shed', tracks, double: [] },
+      new Set(),
+      emptyInventory(),
+    )
+    const rows = plan.pieces.filter((p) => p.type === 'bk').map((p) => p.y)
+    expect(rows).toHaveLength(tracks)
+    expect(rows).toEqual([...rows].reverse().map((y) => plan.height - 1 - y))
+  }
+})
+
+test('custom geometry never imports hardware, actions or unsupported element types', () => {
+  const part = { tag: 'tk', attrs: { id: 'A', x: '0', y: '0' } }
+  const data = { kind: 'shape' as const, parts: [part] }
+  const saved = saveRecipe([], 'Mine', data)
+  expect(mergeLibrary([], encodeLibrary(saved))).toEqual(saved)
+  for (const extra of [
+    { tag: 'ac' },
+    { attrs: { ...part.attrs, addr: '45' } },
+    { attrs: { ...part.attrs, x: '-1' } },
+  ])
+    expect(() => saveRecipe([], 'Invalid', { ...data, parts: [{ ...part, ...extra }] })).toThrow()
 })

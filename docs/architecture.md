@@ -2,7 +2,7 @@
 
 People building different model railways should be able to sketch a station on a tablet, refine it on a desktop and open the result in RocView. Common operations should be available near the selection. Hardware choices, language and the size of one person's yard must never dictate the editor's defaults.
 
-## Decisions through 0.32 beta
+## Decisions through 0.50 beta
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -12,6 +12,10 @@ People building different model railways should be able to sketch a station on a
 | `src/core/design.ts`, `src/ui/designer.ts` | Physical section lengths, clearance, braking and explicit channel reservations before automatic allocation |
 | `src/core/addresses.ts`, `src/ui/ports.ts` | Channel map, range validation and proposed XML writes for review before the inventory transaction |
 | `src/core/network.ts` | Ports and their connectivity on a single level |
+| `src/core/routes.ts`, `src/ui/routes.ts` | Multi-level search, branch diagnostics and non-exportable previews for uncertain connections |
+| `src/core/series.ts`, `src/ui/series.ts` | Detached block series, tabular drafts and address checks before the single apply transaction |
+| `src/rocrail/review.ts` | Local structural comparison with the last XML baseline, including extension fields |
+| `src/ui/commands.ts` | Searchable command list and browser-local recent commands |
 | `src/core/history.ts` | Reversible changes between serialized XML states |
 | `src/rocrail/xml.ts`, `archive.ts` | XML parsing, semantic verification and ZIP creation |
 | `src/ui/symbols.ts` | SVG from element attributes and selection state |

@@ -8,10 +8,39 @@ export type YardSpec = {
   block: BlockSpec
   tracks: number
   double: number[]
-  mode: 'through' | 'stub' | 'pair'
+  mode: 'through' | 'stub' | 'pair' | 'loop' | 'shed'
+  padding?: number
   direction?: 'west' | 'east'
 }
-export type Recipe = { kind: 'block'; block: BlockSpec } | YardSpec
+export const layoutFields = [
+  'id',
+  'x',
+  'y',
+  'ori',
+  'type',
+  'smallsymbol',
+  'rectcrossing',
+  'toggleswitch',
+  'showid',
+  'dir',
+  'accnr',
+  'text',
+  'cx',
+  'cy',
+  'center',
+  'pointsize',
+  'signal',
+  'aspects',
+  'embeddedfb',
+  'embeddedstate',
+  'embeddedstateside',
+  'virtual',
+  'traverser',
+  'symbolsize',
+  'traversersize',
+]
+type Shape = { kind: 'shape'; parts: { tag: string; attrs: Record<string, string> }[] }
+export type Recipe = Shape | { kind: 'block'; block: BlockSpec } | YardSpec
 export type Template = { name: string; revision: number; recipe: Recipe }
 export type Library = Template[]
 
@@ -20,6 +49,37 @@ function invalid(): never {
 }
 export function validateRecipe(value: unknown): Recipe {
   const recipe = value as Recipe
+  if (recipe?.kind === 'shape') {
+    if (!Array.isArray(recipe.parts) || !recipe.parts.length || recipe.parts.length > 1024)
+      invalid()
+    const parts = recipe.parts.map((part) => {
+      if (
+        !part ||
+        !['tk', 'bk', 'fb', 'sw', 'co', 'sg', 'tx', 'sb', 'tt', 'dec'].includes(part.tag) ||
+        !part.attrs
+      )
+        invalid()
+      const attrs: Record<string, string> = {}
+      for (const [key, v] of Object.entries(part.attrs)) {
+        if (
+          !layoutFields.includes(key) ||
+          typeof v !== 'string' ||
+          v.length > 2048 ||
+          /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v)
+        )
+          invalid()
+        if (
+          ['x', 'y', 'cx', 'cy', 'symbolsize', 'traversersize'].includes(key) &&
+          (!/^\d+$/.test(v) || Number(v) > (key === 'x' || key === 'y' ? 100000 : 128))
+        )
+          invalid()
+        attrs[key] = v
+      }
+      if (!attrs.x || !attrs.y) invalid()
+      return { tag: part.tag, attrs }
+    })
+    return { kind: 'shape', parts }
+  }
   if (!recipe?.block) invalid()
   const { prefix, span, length, detection } = recipe.block
   if (
@@ -45,7 +105,7 @@ export function validateRecipe(value: unknown): Recipe {
   if (settings) block.settings = { ...settings }
   if (recipe.kind === 'block') return { kind: 'block', block }
   if (recipe.kind !== 'yard') invalid()
-  const { tracks, double, mode, direction } = recipe
+  const { tracks, double, mode, direction, padding } = recipe
   if (
     !Number.isInteger(tracks) ||
     tracks < 2 ||
@@ -54,7 +114,10 @@ export function validateRecipe(value: unknown): Recipe {
     double.some((n) => !Number.isInteger(n) || n < 1 || n > tracks * (mode === 'pair' ? 2 : 1)) ||
     new Set(double).size !== double.length ||
     (direction !== undefined && direction !== 'west' && direction !== 'east') ||
-    (mode !== 'through' && mode !== 'stub' && mode !== 'pair')
+    (padding !== undefined && (!Number.isInteger(padding) || padding < 0 || padding > 32)) ||
+    (mode === 'loop' && tracks !== 2) ||
+    ((mode === 'loop' || mode === 'shed') && direction !== undefined) ||
+    !['through', 'stub', 'pair', 'loop', 'shed'].includes(mode)
   )
     throw Error(t('yardInvalid'))
   return {
@@ -63,6 +126,7 @@ export function validateRecipe(value: unknown): Recipe {
     tracks,
     double: [...double].sort((a, b) => a - b),
     mode,
+    ...(padding ? { padding } : {}),
     ...(direction ? { direction } : {}),
   }
 }

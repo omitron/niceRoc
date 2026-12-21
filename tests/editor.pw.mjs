@@ -1307,3 +1307,121 @@ test('names: suggestions are live and accepting one row leaves other drafts and 
   await page.click('#undo')
   expect(await page.evaluate('xml()')).toBe(before)
 })
+
+test('equipment: staging sections, track connections and unknown XML survive editing and undo', async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    load(
+      '<plan><bklist><bk id="B1" x="0" y="0"/></bklist><fblist><fb id="F1"/><fb id="F2"/><fb id="F3"/></fblist><sblist><sb id="SB" x="0" y="2"/></sblist><ttlist><tt id="TT" x="5" y="0"><track nr="1" custom="keep"/></tt></ttlist></plan>',
+      'equipment.xml',
+    ),
+  )
+  const edit = async (id) => page.evaluate(`selected=items.filter(e=>e.id==='${id}');editProperties()`)
+  const field = (name) => page.locator('#fields [name="' + name + '"]')
+  const group = async (name) => field(name).evaluate((e) => (e.closest('details').open = true))
+  await edit('SB')
+  await field('fbenterid').selectOption('F1')
+  await group('section0_id')
+  await field('section0_id').fill('A')
+  await expect(page.locator('#propertySave')).toBeDisabled()
+  await field('section0_fbid').selectOption('F2')
+  await group('section1_id')
+  await field('section1_id').fill('B')
+  await field('section1_fbid').selectOption('F3')
+  await page.click('#propertySave')
+  const xml = await page.evaluate('checkedXML()')
+  expect(xml).toContain('<section id="B" fbid="F3"')
+  await edit('TT')
+  await group('track1_nr')
+  await field('track1_nr').fill('1')
+  await expect(page.locator('#propertySave')).toBeDisabled()
+  await field('track1_nr').fill('2')
+  await field('track1_bkid').selectOption('B1')
+  await page.click('#propertySave')
+  const after = await page.evaluate('checkedXML()')
+  expect(after).toContain('custom="keep"')
+  expect(after).toContain('nr="2" bkid="B1"')
+  await page.click('#undo')
+  expect(await page.evaluate('checkedXML()')).toBe(xml)
+})
+test('equipment: footprints, native XML variants, routes, references and bilingual controls', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    load(
+      '<plan><zlevel z="0" title="Depot"/><bklist><bk id="B1" x="1" y="1"/><bk id="B2" x="1" y="2"/></bklist><fblist><fb id="F1" x="1" y="6"/><fb id="F2" x="6" y="6"/></fblist></plan>',
+      'Depot.xml',
+    )
+    change(() => {
+      place('levelCrossing', 5, 1, 0, 'LC')
+      place('blockState', 6, 1, 0, 'SG')
+      place('sensorBlock', 1, 3, 0, 'E')
+      place('statusBlock', 1, 4, 0, 'S')
+      place('combinedBlock', 1, 5, 0, 'C')
+      place('virtualBlock', 7, 1, 0, 'V').setAttribute('slaveblocks', 'B1,B2')
+      place('building', 7, 3, 0, 'H')
+      const sb = place('stagingBlock', 2, 6, 0, 'SB')
+      sb.setAttribute('fbenterid', 'F1')
+      add(sb, 'section', { id: 'A', fbid: 'F2', len: 120 })
+      const tt = place('turntable', 7, 6, 0, 'TT')
+      add(tt, 'track', { nr: 0, bkid: 'B1' })
+      place('traverser', 13, 1, 0, 'TR')
+      doc.querySelector('bk').setAttribute('statesignal', 'SG')
+    })
+    fit()
+  })
+  await page.locator('#moreObjects summary').click()
+  await expect(page.locator('#objectTools button')).toHaveCount(13)
+  await page.selectOption('#language', 'en')
+  await expect(page.locator('#objectTools [data-piece=traverser]')).toHaveAccessibleName('Traverser')
+  expect(
+    await page.evaluate(
+      'items.filter(e=>["H","TT","TR"].includes(e.id)).map(e=>[e.id,size(e),size(e,1),ports(e).length])',
+    ),
+  ).toEqual([
+    ['H', [4, 2], [2, 4], 0],
+    ['TT', [5, 5], [5, 5], 1],
+    ['TR', [4, 8], [8, 4], 0],
+  ])
+  expect(await page.evaluate('valid([[15,7,1,1]])')).toBe(false)
+  expect(
+    await page.evaluate(
+      'findRoute(items,items.find(e=>e.id==="B1"),items.find(e=>e.id==="V")).commands',
+    ),
+  ).toEqual([])
+  await page.click('#openNames')
+  await page.locator('#nameRows input').first().fill('Main')
+  await page.click('#applyNames')
+  const xml = await page.evaluate('checkedXML()')
+  expect(xml).toContain('slaveblocks="Main,B2"')
+  expect(xml).toContain('bkid="Main"')
+  expect(
+    await page.evaluate(
+      'parse(rocViewFile({id:0}).data).querySelectorAll("ttlist > tt,sblist > sb,bk[embeddedfb=true]").length',
+    ),
+  ).toBe(5)
+})
+
+test('equipment: virtual block picker and linked state signal', async ({ page }) => {
+  await page.evaluate(() =>
+    load(
+      '<plan><bklist><bk id="A" x="0" y="0"/><bk id="B" x="5" y="0"/><bk id="V" virtual="true" x="0" y="3"/></bklist><sglist><sg id="SG" signal="blockstate" x="4" y="0"/></sglist></plan>',
+      'objects.xml',
+    ),
+  )
+  await page.evaluate('selected=[items.find(e=>e.id==="V")];editProperties()')
+  await page.locator('#fields [name=virtual]').evaluate((e) => (e.closest('details').open = true))
+  const pick = page.locator('#fields [data-help=addMember]')
+  await pick.selectOption('B')
+  await pick.selectOption('A')
+  await expect(page.locator('#fields [name=slaveblocks]')).toHaveValue('B,A')
+  await page.selectOption('#fields [name=statesignal]', 'SG')
+  await page.click('#propertySave')
+  expect(await page.evaluate('checkedXML()')).toContain('slaveblocks="B,A"')
+  await page.click('#openNames')
+  await page.selectOption('#nameType', 'sg')
+  await page.fill('#nameRows input', 'Signal-01')
+  await page.click('#applyNames')
+  expect(await page.evaluate('checkedXML()')).toContain('statesignal="Signal-01"')
+})

@@ -1,4 +1,4 @@
-# niceRoc 0.33.0-beta.2
+# niceRoc 0.52.0-beta.1
 
 **[Try niceRoc online →](https://omitron.github.io/niceRoc/)**
 
@@ -7,6 +7,41 @@ Open the six-track demo in your browser. No installation or sign-in required. Ch
 niceRoc is an independent, offline-capable editor for Rocrail track plans. Draw tracks, move groups, inspect connections and edit individual elements with a mouse or touch. Keep working across reloads, undo a sequence of changes and export all levels or selected levels for testing in RocView.
 
 **[German user guide](docs/guide.de.md)** · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+### Connecting a round turntable
+
+Place a track directly beside the square footprint on the same level with its end pointing towards the table. In Select mode, double-click the turntable and choose **Add adjacent tracks**. Check the suggested numbers against your hardware before applying. Existing connections are retained. The route finder stops at the moving bridge.
+
+## Working with larger layouts
+
+Open **Search** or press **Ctrl/⌘ + K**. Expand **First steps** for an introduction. Select an object first for context actions. Recently used commands stay in this browser.
+
+- **Routes → Layout assistant** proposes two unassigned sensors per block, intervening tracks, four bidirectional feedback events and unique direct routes. Select each suggestion or a group and apply in one undo step. Missing sensors and shared detectors require manual review.
+- **Project objects → Blocks → Block events** edits feedback events across filtered blocks. Paste tab-separated rows without headers (block ID, sensor ID, action, optionally origin and route, then timer 2 and end pulse). Suggestions use configured plus and minus sensors. Both paste and suggestions skip overwriting existing events. Create referenced routes before applying. Undo restores the whole batch.
+- **Project objects → Routes → Turnout commands** edits the filtered routes. Paste tab-separated rows without headers (route ID, turnout ID, command, optionally lock, check, protect, reduceV, atfree and mode together). Review before applying. Paste and suggestions target empty sequences only.
+- **Check routes** groups stored routes by whether geometry, block sides and switch settings match. Select a result to inspect the path, differences and search boundaries. A possible straight or curved continuation under an output, a double slip or movement across a bridge is for review only. The editor cannot establish safety or operational readiness.
+- **Project objects → Blocks → Create block series** suggests the next ID, spacing and feedback addresses. Clear the first address for blocks without sensors. The series uses fresh standard events. Review the preview before applying.
+- **Table** edits selected columns for blocks, sensors, switches, signals, outputs, routes, text and tracks. Use column headings to sort, paste tab-separated values, or fill numbers down the current visible order. Click an ID to locate the object. Remove filters hiding pending changes before applying. Rename IDs separately to update references.
+- The yard dialog previews geometry and supports extra straight cells, a two-section reversing loop and roundhouse tracks with a turntable. Select items on the plan and use **Save selection as assembly** to store geometry and labels. These copies omit addresses, actions, references and bridge connections. Review the new IDs, wiring and assignments independently. Keep a backup before using newer templates with older versions.
+- **Check plan → Review XML before export** compares the current full document against the last opened or saved version. The report lists changes and plan checks, including extension fields. The comparison is structural. It does not evaluate external scripts or guarantee compatibility with a specific Rocrail installation.
+
+## Project objects
+
+In **Library → Project objects**, filter the blocks and choose **Equip multiple blocks**. Select free blocks and enter the first feedback address. Check the assignments before applying. Undo restores the whole batch. For individual edits, **Apply & next** follows the filtered list.
+
+For a new route, choose the start and destination and review the proposed path and switch commands. You can also copy commands into an empty sequence.
+
+Open **Library → Project objects** or select an element, open its properties and choose **Advanced**. Find hidden sensors, decoder addresses, switches, signals, outputs, routes, actions, variables, block groups, locations and schedules by type and ID. Apply changes to one object or a filtered set. Close the dialog to undo a change. **Interfaces** edits device IDs in the plan. Check hardware module ranges separately.
+
+On a block, assign existing plus and minus sensors or prepare a hidden pair with four directional events. Edit event source, route, action and timing separately. Pair two placed connectors under **Pair connectors**. Use **Routes → Find all paths** for bounded suggestions and **Edit / new route** for explicit commands and restrictions. Dashed marks identify configured objects when no path can be confirmed.
+
+**Compare with XML** reads another local plan and reports differences in supported object definitions, including child order and explicit defaults. It does not import it, compare vehicle rosters or validate automation. External actions are saved as references. Review any script independently before opening a plan in an isolated virtual Rocrail workspace.
+
+## Additional plan elements
+
+Choose **Library → More plan elements** or click an empty cell. Place a level crossing, block state signal, block with embedded sensors and/or state signal, virtual block, staging block, turntable, traverser or building. Use Select and double-click to configure the object. Add virtual block members in track order. For staging sections and bridge connections, fill the group marked **+** to reveal the next group.
+
+The symbols are schematic. Bridge positions and track numbers are plan data. The editor sends no commands and does not infer a route across a moving bridge. Check decoder setup, sensor assignments and automation separately in Rocrail. Use full XML or project export to keep object references. The geometry-only import intentionally omits assignments and child definitions.
 
 ## Naming objects
 
@@ -86,7 +121,7 @@ The local library is shared across plans in this browser. Use **Library → Expo
 - In **Hardware**, select GBM16TS (16 inputs), ReadyServo8 (8 outputs) or save a custom profile with a channel type and count. Profiles describe planning capacity. Set actual decoder addresses separately.
 - In **Build a yard**, choose **Paired yards with scissors crossovers**. Six tracks per yard, three doubled tracks and three sensors per block use 45 inputs and 28 turnout outputs. The two fixed crossings are passive. Choose a direction to place opposite arrows on the two banks.
 - Open **Check plan**. Under **Checks**, enter detection section lengths in the same units as block lengths. Select a visible issue to jump to it. Incomplete geometry and setup hints allow export. Cancel the warning prompt to review conflicts before saving.
-- Open **Routes** and tap two blocks or use the selectors. Inspect the highlighted path and switch commands before creating the route. Swap endpoints to check the reverse path. The search stops at intermediate blocks and respects direction arrows. It handles ordinary left and right turnouts and fixed crossings on one level. Three-way turnouts and double slips stop the search. Only simple commands can be recalculated. Check the result in virtual Rocrail before use.
+- Open **Routes** and tap two blocks or use the selectors. Inspect the highlighted path and switch commands before creating the route. Swap endpoints to check the reverse path. The search stops at intermediate blocks and respects direction arrows. It handles ordinary left and right turnouts and fixed crossings across levels linked by unique pairs of numbered connectors (20 and up). Three-way turnouts support straight, left and right branches. Double slips require manual review. Only simple commands can be recalculated. Check the result in virtual Rocrail before use.
 - Drag **Plan tools** independently of **Library** or use either position menu. Desktop visibility and placement are stored locally. The monitor always starts disconnected.
 
 ## Optional read-only monitor

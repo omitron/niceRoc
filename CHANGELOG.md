@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.52.0-beta.1
+
+- Review and edit sensor events across filtered blocks. Copy or stage tab-separated rows, or suggest both directions from assigned plus and minus sensors.
+- Check sensor IDs, block references, incoming routes and duplicate events before applying the batch in one undo step.
+
+## 0.51.0-beta.1
+
+- Edit turnout commands across routes, stage tab-separated rows, and suggest commands for empty routes.
+- Preview a possible bend under an output with two facing neighbours. Keep assumed paths out of automatic creation.
+- Review existing sensor pairs, track assignments, events and direct routes in the layout assistant. Undo the selected changes together.
+
+## 0.50.0-beta.1
+
+- Trace route boundaries, follow paths across levels and audit existing routes. Separate provisional paths from directly matched commands.
+- Generate independent block series and edit filtered tables with paste, fill, conflict checks and single-step undo.
+- Preview assemblies, build reversing loops and roundhouses, and store selected geometry in the local library.
+- Compare full XML documents before export, including third-party fields, and download a local report.
+- Find tools and context actions with Search, recently used commands and a bilingual first steps guide.
+
+## 0.43.0-beta.2
+
+- Preview and assign sensor pairs to multiple blocks in one undoable step. Keep the current filter when applying edits and moving to the next object.
+- Suggest routes from endpoints and reuse switch commands in empty sequences.
+- Detect adjacent tracks at round turntables and show their grid connections. Route search stops at the moving bridge.
+
+## 0.43.0-beta.1
+
+- Add a searchable project editor, filtered changes, hardware interface and decoder settings, hidden sensors, directional events and output buttons.
+- Pair connectors across levels, inspect alternative routes and configure commands and restrictions manually.
+- Edit actions, conditions, variables, locations, block groups and schedules. Compare supported object definitions against another XML file locally.
+- Keep external scripts, live control and vehicle editing outside the editor.
+
+## 0.34.0-beta.1
+
+- Add level crossings, block state signals, embedded block variants, virtual and staging blocks, turntables, traversers and buildings to the library, placement menu and replacement palette.
+- Edit virtual block membership, staging sections and bridge tracks. Check footprints and missing references, and update supported links during bulk renaming.
+
 ## 0.33.0-beta.2
 
 - Show automatic suggestions between the old and new IDs. Accept one suggestion with an arrow or fill unchanged rows without overwriting manual edits.
