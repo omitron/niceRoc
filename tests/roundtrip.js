@@ -95,6 +95,8 @@
  }finally{downloadXML=originalDownload}
  check(downloads.length===5&&downloads[3].data.type==='application/zip'&&downloads[3].data.size>0,'Einzelpläne und ZIP');
  check(downloads[0].name!==downloads[1].name&&downloads[1].name==='Z2-Hof.xml','Eindeutige Dateinamen');
+ check([0,1,2,4].every(i=>downloads[i].data.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<plan')),'XML-Kopf bei allen Ebenen');
+ check(downloads[1].data.includes('\n      <fbevent id="F"/>')&&downloads[4].data.includes('\n    <bk '),'Einrückung für Einzelplan und RocView');
  const drawing=parse(downloads[4].data);
  check(drawing.querySelectorAll('plan > * > *').length===2&&!drawing.querySelector('vrlist,lclist,stlist,fb,fbevent,zlevel,[routeids]'),'Import nur sichtbare Symbole');
  check(drawing.querySelector('bk[id^="NR_B2_"][z="0"]')&&drawing.querySelector('tk[x="1"][y="1"]'),'Neue IDs und Positionen');

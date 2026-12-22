@@ -49,15 +49,17 @@ test('file input and XML download preserve unknown content across reload', async
   const file = await download
   expect(file.suggestedFilename()).toBe('synthetic.xml')
   const output = await readFile(await file.path(), 'utf8')
-  expect(
-    await page.evaluate(
-      ([before, after]) => {
-        const parseXML = (s) => new DOMParser().parseFromString(s, 'application/xml')
-        return parseXML(before).isEqualNode(parseXML(after))
-      },
-      [plan, output],
-    ),
-  ).toBe(true)
+  expect(output).toBe(`<?xml version="1.0" encoding="UTF-8"?>
+<plan>
+  <zlevel z="0" title="Höfe"/>
+  <!--keep-->
+  <foreign value="ß"/>
+  <tklist>
+    <tk id="T1" type="straight" x="1" y="1" z="0"/>
+  </tklist>
+</plan>
+`)
+  expect(await page.evaluate('xml()')).toBe(plan)
 })
 
 test('language changes preserve XML and undo across reload', async ({ page }) => {
@@ -157,7 +159,7 @@ test('template preview, channel allocation, one undo and independent placements 
     .locator('#map')
     .click({ position: await page.evaluate('[ox+1.5*scale,oy+1.5*scale]').then(([x, y]) => ({ x, y })) })
   await click('apply')
-  const result = await page.evaluate('checkedXML()')
+  const result = await page.evaluate('formatPlanXML(checkedXML())')
   expect(
     await page.evaluate('[...doc.querySelectorAll("bk")].map(e=>[e.id,e.getAttribute("len")])'),
   ).toEqual([
@@ -175,7 +177,7 @@ test('template preview, channel allocation, one undo and independent placements 
     .setInputFiles({ name: 'yard.niceroc', mimeType: 'application/zip', buffer })
   await expect(page.locator('#name')).toHaveText('yard.niceroc')
   expect(await page.evaluate('hardware.assignments.length')).toBe(5)
-  expect(await page.evaluate('checkedXML()')).toBe(result)
+  expect(await page.evaluate('formatPlanXML(checkedXML())')).toBe(result)
 })
 
 test.describe('tablet', () => {
@@ -824,7 +826,7 @@ test('designer drag, custom ports, atomic application and project recovery', asy
   await channels.first().fill('')
   await click('previewBlock')
   await click('apply')
-  const state = () => page.evaluate('JSON.stringify([xml(),hardware])')
+  const state = () => page.evaluate('JSON.stringify([formatPlanXML(checkedXML()),hardware])')
   const placed = await state()
   expect(await page.evaluate('hardware.assignments.map(a=>a.channel)')).toEqual([2, 3, 4, 1])
   expect(await page.evaluate('hardware.sections.map(s=>s.length)')).toEqual([60, 60, 60, 60])

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.0-beta.2
+
+- Format exported XML with a UTF-8 declaration and two spaces per level. Keep the editor draft, text content and extension subtrees intact.
+
 ## 0.52.0-beta.1
 
 - Review and edit sensor events across filtered blocks. Copy or stage tab-separated rows, or suggest both directions from assigned plus and minus sensors.

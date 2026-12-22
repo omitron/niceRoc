@@ -1,4 +1,4 @@
-# niceRoc 0.52.0-beta.1
+# niceRoc 0.52.0-beta.2
 
 ## Schneller Einstieg
 
@@ -149,6 +149,7 @@ Die Bibliothek wird lokal im Browser für alle Pläne gespeichert. Für Sicherun
 - „Gleis / L“ wählen und auf freier Fläche ziehen. Für ein L zuerst waagerecht oder senkrecht losziehen, dann abbiegen. Beim ersten Rasterwechsel zählt die längere Strecke, bei Gleichstand beginnt der Zug waagerecht. Die Vorschau zeigt die Kurve. Alle Felder einschließlich beider Enden müssen frei sein. Ein Zug umfasst maximal 1001 Felder und lässt sich in einem Schritt rückgängig machen. Kurven, Weichen, Melder und Blöcke einzeln setzen. Vor dem Platzieren mit ↻ drehen. Bei Rot ist das Ziel blockiert.
 - Mit „Auswahl“ auf freier Fläche einen Rahmen aufziehen, dann ein markiertes Element ziehen. Die Werkzeugleiste erscheint direkt an der Auswahl und wechselt am Rand die Seite. Beim Ziehen zeigt sie die Verschiebung in Rasterfeldern.
 - Zwei Finger verschieben und zoomen, ein Finger bedient das Werkzeug. Alternativ Mausrad, Plus/Minus, Verschieben und Einpassen. Rückgängig mit ↶ oder Cmd-Z.
+- XML-Dateien erhalten einen UTF-8-Kopf und zwei Leerzeichen Einrückung pro Ebene. Das gilt auch für Ebenenexporte und die plan.xml im Projekt. Die Reihenfolge der Objekte bleibt erhalten. Textinhalte und unbekannte Erweiterungen behalten ihre internen Leerzeichen.
 - Cmd-S speichert den bestätigten Plan mit allen Ebenen. Die Datei in einem separaten Rocrail-Testarbeitsbereich als plan.xml prüfen. Original und Sicherung getrennt behalten.
 
 ## Ebenen & Export

@@ -752,3 +752,47 @@ test('event table follows the filter, links default sides and rejects duplicate 
   await expect(d.locator('footer')).toContainText('Doppeltes Ereignis')
   expect((await xml(page)).match(/<fbevent/g)).toHaveLength(1)
 })
+test('file formatting preserves text, opaque extensions and save state across repeated writes', async ({
+  page,
+}) => {
+  const plan =
+    '<plan>   <bklist><bk id="A" x="0" y="0"><!--note--><fbevent id="F"/></bk></bklist><fblist><fb id="F" show="false"/></fblist><foreign>  <bk><x/></bk> </foreign><txlist><tx>  X <b/> Y  </tx><tx><![CDATA[ <raw/> ]]></tx></txlist><stlist xml:space="preserve"> <st id="S"/> </stlist></plan>'
+  await page.addInitScript(() => {
+    window.saved = ''
+    window.showSaveFilePicker = async () => ({
+      name: 'pretty.xml',
+      getFile: async () => ({
+        name: 'pretty.xml',
+        text: async () => window.saved,
+        size: window.saved.length,
+      }),
+      createWritable: async () => ({
+        write: async (data) => {
+          window.saved = data
+        },
+        close: async () => {},
+      }),
+    })
+  })
+  await page.reload()
+  await page.locator('#file').setInputFiles(file(plan))
+  page.on('dialog', (d) => d.accept())
+  await page.click('#saveAs')
+  await expect
+    .poll(() => page.evaluate(() => window.saved))
+    .toContain('\n      <!--note-->\n      <fbevent id="F"/>\n    </bk>')
+  const data = await page.evaluate(() => window.saved)
+  for (const part of [
+    '<foreign>  <bk><x/></bk> </foreign>',
+    '<tx>  X <b/> Y  </tx>',
+    '<![CDATA[ <raw/> ]]>',
+    '<stlist xml:space="preserve"> <st id="S"/> </stlist>',
+  ])
+    expect(data).toContain(part)
+  expect(await page.evaluate(() => formatPlanXML(window.saved))).toBe(data)
+  expect(await xml(page)).toBe(plan)
+  expect(await page.evaluate(() => original)).toBe(plan)
+  await page.click('#save')
+  await expect.poll(() => page.evaluate(() => saving)).toBe(false)
+  expect(await page.evaluate(() => window.saved)).toBe(data)
+})

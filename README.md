@@ -1,4 +1,4 @@
-# niceRoc 0.52.0-beta.1
+# niceRoc 0.52.0-beta.2
 
 **[Try niceRoc online →](https://omitron.github.io/niceRoc/)**
 

@@ -39,6 +39,8 @@ for (const direct of [true, false]) {
       `
  (async()=>{
   title='My Plan.xml';original='';
+  // The fake DOM serializes JSON. Exercise distinct disk and editor representations.
+  formatPlanXML = raw => 'formatted:' + raw;
   let data=xml(),disk='',requested=[],downloads=[],prevented=0;
 
   downloadXML=(content,name)=>downloads.push([content,name]);
@@ -49,8 +51,8 @@ for (const direct of [true, false]) {
     return {name:'output.xml',getFile:async()=>({text:async()=>disk,size:disk.length,name:'output.xml'}),
      createWritable:async()=>({write:async s=>{disk=s},close:async()=>{}})};
    };
-   await key(false);assert.equal(disk,data);assert.equal(original,data);
-   doc.documentElement.setAttribute('title','2');data=xml();await key(false);assert.equal(disk,data);assert.equal(requested.length,1);
+   await key(false);assert.equal(disk,'formatted:'+data);assert.equal(original,data);
+   doc.documentElement.setAttribute('title','2');data=xml();await key(false);assert.equal(disk,'formatted:'+data);assert.equal(requested.length,1);
    await key(true);assert.equal(requested.length,2);
    assert.equal(prevented,3);
   }else{

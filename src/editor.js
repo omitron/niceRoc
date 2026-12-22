@@ -54,7 +54,7 @@ import {
   vectors,
 } from './core/network'
 import { delta, applyDelta } from './core/history'
-import { parse, equalXML, serializeChecked } from './rocrail/xml'
+import { parse, equalXML, serializeChecked, formatPlanXML } from './rocrail/xml'
 import { levelArchive } from './rocrail/archive'
 import { renderSymbol, trackPath } from './ui/symbols'
 import { t as msg, language, setLanguage, localizedLabel } from './i18n'
@@ -300,7 +300,7 @@ function rocViewFile({ id }) {
     lists.get(tag).appendChild(node)
   }
   if (!lists.size) throw Error(msg('ui.no.supported.visible.elements.on.level') + id)
-  return { filename: 'RocView-Import-Z' + id + '-' + suffix + '.xml', data: checkedXML(plan) }
+  return { filename: 'RocView-Import-Z' + id + '-' + suffix + '.xml', data: formatPlanXML(checkedXML(plan)) }
 }
 // A standalone test plan has a single visible page at the default Z position.
 // Work on a copy: the editor, full export and save target remain multi-level.
@@ -372,7 +372,7 @@ function singleLevelFile({ id, name }) {
   if (missing.length)
     throw Error('Z ' + id + msg('ui.missing.sensor.on.this.level') + missing.slice(0, 4).join(', '))
   const filename = 'Z' + id + '-' + name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 60) + '.xml'
-  return { filename, data: checkedXML(copy) }
+  return { filename, data: formatPlanXML(checkedXML(copy)) }
 }
 
 function manageLevels(create = false) {
@@ -3534,7 +3534,7 @@ $('project').onclick = () => {
     const data = checkedXML()
     if (!preflight()) return
     downloadXML(
-      projectFile(data, hardware, z),
+      projectFile(formatPlanXML(data), hardware, z),
       title.replace(/\.(xml|niceroc)$/i, '').replace(/[\\/:*?"<>|]/g, '_') + '.niceroc',
     )
     rememberCopy(data, title, msg('project'))
@@ -3645,6 +3645,7 @@ async function saveFile(as = false, download = false) {
     const data = checkedXML(),
       name = suggestedName()
     if (!preflight()) return
+    const fileData = formatPlanXML(data)
     if (download || !pickerAvailable) {
       const requested = as ? prompt(msg('ui.xml.filename'), name) : name
       if (!requested?.trim()) return
@@ -3653,7 +3654,7 @@ async function saveFile(as = false, download = false) {
           .trim()
           .replace(/[\\/:*?"<>|]/g, '_')
           .replace(/\.xml$/i, '') + '.xml'
-      downloadXML(data, filename)
+      downloadXML(fileData, filename)
       const backed = rememberCopy(data, filename, msg('ui.xml.download'))
       note(
         backed
@@ -3671,9 +3672,9 @@ async function saveFile(as = false, download = false) {
         })
     if (session !== planSession || doc !== current || data !== xml())
       return note(msg('ui.plan.changed.save.again'))
-    await writeVerified(handle, data, reuse ? outputFile.data : undefined)
+    await writeVerified(handle, fileData, reuse ? outputFile.data : undefined)
     if (session !== planSession) return
-    outputFile = { handle, data }
+    outputFile = { handle, data: fileData }
     const backed = reuse || rememberCopy(data, handle.name, msg('ui.saved'))
     savePoint(data, handle.name)
     note(backed ? msg('ui.file.saved.and.verified') : msg('ui.file.verified.local.backup.failed'))
